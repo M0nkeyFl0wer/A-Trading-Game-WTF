@@ -68,7 +68,8 @@ export default function TradeBlotter() {
                 }}
               >
                 <span style={{ fontWeight: 700, color: isBuy ? '#22c55e' : '#ef4444' }}>
-                  {isBuy ? 'BOT' : 'SLD'}
+                  {/* Spelled out: the trader's shorthand "BOT" reads as "robot" here. */}
+                  {isBuy ? 'Bought' : 'Sold'}
                 </span>
                 <span>
                   <strong>{trade.price}</strong> &times; {trade.quantity}{' '}
