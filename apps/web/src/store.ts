@@ -1,5 +1,5 @@
 import { create } from 'zustand';
-import type { Order, MatchedTrade, QuoteRequest, TradingPhase } from '@trading-game/shared';
+import type { ConsensusPoint, Order, MatchedTrade, QuoteRequest, TradingPhase } from '@trading-game/shared';
 import type { CharacterType } from './lib/characterVisuals';
 import { voiceService } from './lib/elevenlabs';
 
@@ -48,6 +48,12 @@ interface GameState {
   // The room's live "market belief" (issue #23): a drifting average of quote
   // mids and fills the server pushes down. Distinct from the static fair value.
   consensus: number | null;
+  // For the debrief (#33). The server sends the history only once a round has
+  // settled; null during play and on rooms dealt before it was recorded.
+  consensusHistory: ConsensusPoint[] | null;
+  // How many players were dealt in. `players` can differ: a bot may be added or
+  // someone may leave while the results are on screen.
+  seatCount: number;
   settlementTotal: number | null;
   pnl: Record<string, number> | null;
   commentary: Commentary[];
@@ -73,6 +79,7 @@ interface GameState {
   setPhaseEndsAt: (ts: number | null) => void;
   setMyCard: (value: number | null) => void;
   setConsensus: (value: number | null) => void;
+  setDebriefData: (history: ConsensusPoint[] | null, seatCount: number) => void;
   setSettlement: (total: number | null, pnl: Record<string, number> | null) => void;
   setCommentary: (comments: Commentary[]) => void;
   setQuotes: (quotes: QuoteRequest[]) => void;
@@ -109,6 +116,8 @@ export const useGameStore = create<GameState>((set) => {
     phaseEndsAt: null,
     myCard: null,
     consensus: null,
+    consensusHistory: null,
+    seatCount: 0,
     settlementTotal: null,
     pnl: null,
     commentary: [],
@@ -129,6 +138,8 @@ export const useGameStore = create<GameState>((set) => {
       phaseEndsAt: null,
       myCard: null,
       consensus: null,
+      consensusHistory: null,
+      seatCount: 0,
       settlementTotal: null,
       pnl: null,
       commentary: [],
@@ -149,6 +160,7 @@ export const useGameStore = create<GameState>((set) => {
     setPhaseEndsAt: (ts) => set({ phaseEndsAt: ts }),
     setMyCard: (value) => set({ myCard: value }),
     setConsensus: (value) => set({ consensus: value }),
+    setDebriefData: (history, seatCount) => set({ consensusHistory: history, seatCount }),
     setSettlement: (total, pnl) => set({ settlementTotal: total, pnl }),
     setCommentary: (comments) => set({ commentary: comments }),
     setQuotes: (quotes) => set({ quotes }),

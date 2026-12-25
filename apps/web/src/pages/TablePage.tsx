@@ -163,7 +163,9 @@ export default function TablePage() {
           ...authHeaders(token),
         },
       });
-      if (!response.ok) {
+      // 409 = a round is already running. The automatic deal won a race with
+      // this click, so the host has what they asked for: not an error.
+      if (!response.ok && response.status !== 409) {
         const payload = await response.json().catch(() => ({}));
         throw new Error(payload?.error || 'Unable to start round');
       }
@@ -239,7 +241,13 @@ export default function TablePage() {
       aria-labelledby="table-title"
     >
       {/* Settlement overlay */}
-      <SettlementScreen />
+      <SettlementScreen
+        myId={currentUser?.uid ?? null}
+        isHost={isHost}
+        onNextRound={handleStartRound}
+        starting={startingRound}
+        error={actionError}
+      />
 
       <header className="page__header">
         <div>

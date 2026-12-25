@@ -495,6 +495,63 @@ a:focus-visible {
 .pnl-negative { color: #ef4444; }
 .pnl-zero { color: var(--text-secondary); }
 
+/* ---- Settlement overlay and debrief (#33) ----
+   Painted for the overlay's own slate panel, in both themes. */
+.settlement-overlay { --overlay-pad: clamp(12px, 4vw, 24px); --panel-pad: clamp(16px, 5vw, 28px); }
+.settlement-panel .pnl-negative { color: #f87171; } /* the base red is under 4.5:1 here */
+
+.settlement-footer {
+  position: sticky;
+  /* Reach past the paddings to the real edges, or text shows below and beside it. */
+  bottom: calc(-1 * var(--overlay-pad));
+  margin: 0 calc(-1 * var(--panel-pad));
+  border-radius: 0 0 16px 16px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 8px 16px;
+  padding: 10px var(--panel-pad);
+  border-top: 1px solid rgba(148, 163, 184, 0.3);
+  background: #0f172a;
+  color: var(--text-secondary);
+  font-size: 0.85rem;
+}
+.settlement-footer__error { flex-basis: 100%; text-align: center; color: #fca5a5; }
+
+.debrief { margin-bottom: 16px; color: #e2e8f0; font-size: 0.95rem; line-height: 1.5; }
+.debrief h3 { margin: 20px 0 6px; font-size: 1.05rem; color: #f8fafc; }
+.debrief p { margin: 0 0 8px; }
+.debrief .debrief__note { font-size: 0.82rem; color: #cbd5e1; }
+
+.debrief-chart { margin: 16px 0 0; }
+.debrief-chart figcaption { font-size: 0.85rem; font-weight: 600; color: #cbd5e1; margin-bottom: 4px; }
+/* pan-y: a finger moving down the chart still scrolls the page. */
+.debrief-chart svg { display: block; width: 100%; max-width: 460px; margin: 0 auto; touch-action: pan-y; }
+.debrief-chart text { font-size: 12px; font-family: inherit; }
+.debrief-chart__muted { fill: #a8b3c7; }
+.debrief-chart__label { fill: #f1f5f9; font-weight: 600; }
+.debrief-chart__grid { stroke: rgba(148, 163, 184, 0.14); }
+.debrief-chart__phase { stroke: rgba(148, 163, 184, 0.45); }
+.debrief-chart__truth { stroke: #e2e8f0; stroke-width: 1.5; stroke-dasharray: 6 4; }
+.debrief-chart__line { fill: none; stroke: #818cf8; stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+.debrief-chart__dot { fill: #818cf8; stroke: #17213a; stroke-width: 2; }
+.debrief-chart__cursor { stroke: #cbd5e1; }
+/* Two lines reserved, so the page does not jump as the text changes. */
+.debrief .debrief-chart__readout { min-height: 2.9em; margin-top: 6px; font-size: 0.82rem; color: #cbd5e1; }
+
+.debrief-moves { font-size: 0.82rem; }
+.debrief-moves summary { cursor: pointer; padding: 6px 0; color: #c7d2fe; }
+.debrief-moves table { width: 100%; border-collapse: collapse; }
+.debrief-moves th, .debrief-moves td { padding: 5px 8px 5px 0; text-align: left; vertical-align: top; border-bottom: 1px solid rgba(148, 163, 184, 0.14); }
+.debrief-moves th { color: #cbd5e1; }
+.debrief-moves th:last-child, .debrief-moves td:last-child { padding-right: 0; text-align: right; font-variant-numeric: tabular-nums; }
+
+.debrief-split { display: flex; align-items: center; justify-content: space-between; gap: 6px; margin: 8px 0 12px; padding: 12px; border-radius: 10px; background: rgba(148, 163, 184, 0.08); }
+.debrief-split div { text-align: center; }
+.debrief-split dt { font-size: 0.8rem; color: #cbd5e1; }
+.debrief-split dd { margin: 0; font-size: 1.15rem; font-weight: 700; }
+
 /* ---- Collapsible character gallery ---- */
 .character-strip {
   display: flex;

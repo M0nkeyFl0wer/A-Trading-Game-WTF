@@ -140,6 +140,7 @@ export function useRoomState(roomId?: string) {
   const setPhaseEndsAt = useGameStore((state) => state.setPhaseEndsAt);
   const setMyCard = useGameStore((state) => state.setMyCard);
   const setConsensus = useGameStore((state) => state.setConsensus);
+  const setDebriefData = useGameStore((state) => state.setDebriefData);
   const setSettlement = useGameStore((state) => state.setSettlement);
   const setCommentary = useGameStore((state) => state.setCommentary);
   const setQuotes = useGameStore((state) => state.setQuotes);
@@ -176,6 +177,11 @@ export function useRoomState(roomId?: string) {
       // Consensus is the aggregate market belief the server maintains (#23).
       // It may be absent on rooms dealt before the field existed -> null.
       setConsensus(typeof gs.consensus === 'number' ? gs.consensus : null);
+      // Written on every update, so a new deal clears the last round's history.
+      setDebriefData(
+        Array.isArray(gs.consensusHistory) ? gs.consensusHistory : null,
+        Array.isArray(gs.playerCards) ? gs.playerCards.length : 0,
+      );
       if (Array.isArray(gs.quotes)) {
         setQuotes(gs.quotes as QuoteRequest[]);
       }
@@ -231,7 +237,7 @@ export function useRoomState(roomId?: string) {
   }, [
     currentUser, setPlayers, setGamePhase, setRoundNumber, setTradingPhase,
     setOrders, setMatchedTrades, setRevealedCommunityCards, setPhaseEndsAt,
-    setMyCard, setConsensus, setSettlement, setCommentary, setQuotes,
+    setMyCard, setConsensus, setDebriefData, setSettlement, setCommentary, setQuotes,
   ]);
 
   /**

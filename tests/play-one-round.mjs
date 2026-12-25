@@ -78,6 +78,27 @@ try {
   const pnl = Number(row.split('\n').at(-1).replace(/[$+,]/g, ''));
   console.log({ fills, total, expected, pnl });
   assert.equal(pnl, expected, 'settlement P&L does not match my fills');
+
+  // The debrief (#33): its read/luck split must add up to that same P&L, to the cent.
+  const debrief = page.getByRole('region', { name: 'What happened this round' });
+  const [read, luck, sum] = (await debrief.locator('dd').allInnerTexts())
+    .map((t) => Math.round(Number(t.replace(/[$+,]/g, '')) * 100));
+  console.log(await debrief.locator('p').allInnerTexts(), { read, luck, sum });
+  assert.equal(read + luck, sum, 'read + luck does not equal the P&L');
+  assert.equal(sum, pnl * 100, 'the debrief and the P&L table disagree');
+  await debrief.locator('svg').scrollIntoViewIfNeeded();
+  await debrief.locator('svg').hover();
+  await shot('debrief-chart');
+  await debrief.locator('p').last().scrollIntoViewIfNeeded();
+  await shot('debrief-split');
+  // Nothing may stick out sideways on a phone.
+  const overflow = await page.locator('.settlement-panel').evaluate((el) => el.scrollWidth - el.clientWidth);
+  assert.ok(overflow <= 0, `results panel overflows sideways by ${overflow}px`);
+  // The host need not wait out the countdown.
+  await page.getByRole('button', { name: 'Next round now' }).click();
+  await page.getByText(/^Round 2 · Blind/).waitFor({ timeout: 5000 });
+  await page.waitForTimeout(800);
+  await shot('next-round');
 } catch (e) {
   await shot('FAILED'); console.error(e); process.exitCode = 1;
 } finally {
