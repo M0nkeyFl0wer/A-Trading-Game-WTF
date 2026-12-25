@@ -353,13 +353,6 @@ export class SqliteRoomService {
   }
 
   async addBot(roomId: string, requesterId: string, character?: string): Promise<RoomRecord> {
-    const validCharacter = character && BOT_CHARACTERS.includes(character as any)
-      ? character
-      : BOT_CHARACTERS[randomInt(0, BOT_CHARACTERS.length)];
-
-    const botId = `bot_${validCharacter.toLowerCase()}_${randomUUID().slice(0, 12)}`;
-    const botName = BOT_NAMES[validCharacter] || 'Bot Trader';
-
     const updated = this.db.transaction(() => {
       const room = this.loadRoom(roomId);
 
@@ -372,6 +365,18 @@ export class SqliteRoomService {
       if (room.players.length >= room.maxPlayers) {
         throw new RoomServiceError(400, 'Room is full');
       }
+
+      // With no character asked for, seat one who isn't here yet: two bots both
+      // called "Bull Runner" can't be told apart when asking for a price. Only
+      // once all four are seated does a repeat become possible.
+      const seated = new Set(room.players.filter((p) => p.isBot).map((p) => p.character));
+      const unseated = BOT_CHARACTERS.filter((c) => !seated.has(c));
+      const pool = unseated.length > 0 ? unseated : BOT_CHARACTERS;
+      const validCharacter = character && BOT_CHARACTERS.includes(character as any)
+        ? character
+        : pool[randomInt(0, pool.length)];
+      const botId = `bot_${validCharacter.toLowerCase()}_${randomUUID().slice(0, 12)}`;
+      const botName = BOT_NAMES[validCharacter] || 'Bot Trader';
 
       const botPlayer: RoomPlayer = {
         id: botId,

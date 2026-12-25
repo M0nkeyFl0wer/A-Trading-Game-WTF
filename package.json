@@ -8,7 +8,8 @@
   },
   "scripts": {
     "test": "pnpm -r test",
-    "dev:api": "pnpm --filter api dev"
+    "dev:api": "pnpm --filter api dev",
+    "play": "bash scripts/play.sh"
   },
   "devDependencies": {
     "@playwright/test": "^1.55.1",

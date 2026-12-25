@@ -84,6 +84,29 @@ describe('POST /api/room/:id/add-bot', () => {
     expect(players).toHaveLength(2);
   });
 
+  it('seats four distinct characters when none is asked for', async () => {
+    // Random picks used to seat e.g. two "Bull Runner"s, which the player
+    // cannot tell apart when asking for a price.
+    const host = 'host-user-distinct';
+    const created = await request(app)
+      .post('/api/room/create')
+      .set('X-Dev-User-Id', host)
+      .send({ name: 'Distinct Bots Room', maxPlayers: 5 });
+    const roomId: string = created.body.room.id;
+
+    let players: Array<{ name: string; isBot?: boolean }> = [];
+    for (let i = 0; i < 4; i++) {
+      const added = await request(app)
+        .post(`/api/room/${roomId}/add-bot`)
+        .set('X-Dev-User-Id', host)
+        .send({});
+      expect(added.status).toBe(200);
+      players = added.body.room.players;
+    }
+    const names = players.filter((p) => p.isBot).map((p) => p.name);
+    expect(new Set(names).size).toBe(4);
+  });
+
   it('still rejects the old client path so the regression cannot hide', async () => {
     const host = 'host-user-11b';
     const created = await request(app)
