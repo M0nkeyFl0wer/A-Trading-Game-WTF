@@ -7,6 +7,7 @@ import type { RoomGameState } from '../services/gameEngine';
  * - Only show revealedCommunityCards (strip raw communityCards)
  * - Anonymize other players' orders (strip playerId/playerName)
  * - Anonymize matched trades (only reveal the requesting player's identity)
+ * - Strip consensusHistory (it names who quoted and traded) until settlement
  * - Strip allNonces and shuffleSeed during active play (commit-reveal)
  */
 export function sanitizeRoomForPlayer(room: RoomRecord, playerId: string | undefined): any {
@@ -93,6 +94,10 @@ export function sanitizeRoomForPlayer(room: RoomRecord, playerId: string | undef
     safeGameState.settlementTotal = gs.settlementTotal;
     safeGameState.pnl = gs.pnl;
     safeGameState.settlementReceipt = gs.settlementReceipt;
+    // The debrief (#33) names who moved the price. That would expose private
+    // quotes and anonymised fills during play, so it is sent only now, when
+    // every card is face up anyway. Undefined on rooms dealt before #33.
+    safeGameState.consensusHistory = gs.consensusHistory;
   }
 
   return {

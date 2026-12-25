@@ -7,6 +7,7 @@ import {
   COMMUNITY_CARD_COUNT,
 } from '@trading-game/shared';
 import type {
+  ConsensusPoint,
   TradingPhase,
   Order,
   MatchedTrade,
@@ -49,6 +50,14 @@ export interface RoomGameState {
    * only -- it leaks no per-player card info, so it is safe to send to clients.
    */
   consensus?: number;
+  /**
+   * Every step `consensus` took this round and who caused it, for the debrief
+   * (issue #33). Unlike `consensus` this DOES name names, so sanitize.ts holds
+   * it back until the round is finished. Absent on rooms dealt before this
+   * field existed; it stays absent until their next deal, because a history
+   * that starts halfway through would blame the wrong people.
+   */
+  consensusHistory?: ConsensusPoint[];
   /** Unix-ms timestamp when current phase timer expires. */
   phaseEndsAt: number;
   updatedAt: number;
@@ -157,6 +166,40 @@ export function neutralConsensus(playerCount: number): number {
   return (playerCount + COMMUNITY_CARD_COUNT) * DECK_MEAN;
 }
 
+/**
+ * Add steps to the history, or leave it absent for a round that was dealt
+ * without one (see RoomGameState.consensusHistory).
+ */
+function appendHistory(
+  history: ConsensusPoint[] | undefined,
+  ...points: ConsensusPoint[]
+): ConsensusPoint[] | undefined {
+  return history && [...history, ...points];
+}
+
+/** The history step for a trade. `actorId` is whoever chose to deal at that price. */
+function fillPoint(
+  trade: MatchedTrade,
+  actorId: string,
+  value: number,
+  at: number,
+): ConsensusPoint {
+  return {
+    at,
+    value,
+    phase: trade.phase,
+    cause: 'fill',
+    actorId,
+    actorName: actorId === trade.buyerId ? trade.buyerName : trade.sellerName,
+    price: trade.price,
+    buyerId: trade.buyerId,
+    buyerName: trade.buyerName,
+    sellerId: trade.sellerId,
+    sellerName: trade.sellerName,
+    quantity: trade.quantity,
+  };
+}
+
 // ---------------------------------------------------------------------------
 // GameEngine
 // ---------------------------------------------------------------------------
@@ -211,6 +254,7 @@ export class GameEngine {
 
     const blindConfig = PHASE_SEQUENCE[0];
     const now = Date.now();
+    const openingConsensus = neutralConsensus(room.players.length);
 
     const gameState: RoomGameState = {
       roundNumber,
@@ -223,7 +267,9 @@ export class GameEngine {
       playerCards,
       // Seed the market belief at the no-information prior (issue #23) so the
       // readout starts sensible; quotes and prints drag it from here.
-      consensus: neutralConsensus(room.players.length),
+      consensus: openingConsensus,
+      // A fresh array every deal: each debrief covers one round only (#33).
+      consensusHistory: [{ at: now, value: openingConsensus, phase: 'blind', cause: 'deal' }],
       phaseEndsAt: now + blindConfig.durationMs,
       updatedAt: now,
       commitments,
@@ -274,6 +320,13 @@ export class GameEngine {
     const updated: RoomGameState = {
       ...gs,
       phase: nextConfig.phase,
+      // The value carries over unchanged; the step just marks where the phase began.
+      consensusHistory: appendHistory(gs.consensusHistory, {
+        at: now,
+        value: gs.consensus ?? neutralConsensus(gs.playerCards.length),
+        phase: nextConfig.phase,
+        cause: 'reveal',
+      }),
       revealedCommunityCards: nextRevealedCards,
       phaseEndsAt: now + nextConfig.durationMs,
       updatedAt: now,
@@ -327,8 +380,11 @@ export class GameEngine {
     // trade into consensus in time order so a burst of fills moves it the same
     // way a single fill would, just more (issue #23).
     let consensus = gs.consensus;
+    const steps: ConsensusPoint[] = [];
     for (const t of newTrades) {
       consensus = ewma(consensus, t.price);
+      // The incoming order is what made the trade happen, so its owner is the actor.
+      steps.push(fillPoint(t, playerId, consensus, now));
     }
 
     const gameState: RoomGameState = {
@@ -336,6 +392,7 @@ export class GameEngine {
       orders: allOrders,
       matchedTrades: allTrades,
       consensus,
+      consensusHistory: appendHistory(gs.consensusHistory, ...steps),
       updatedAt: now,
     };
 
@@ -435,11 +492,21 @@ export class GameEngine {
     // A fresh two-way quote is a data point about where the room thinks the
     // total sits: drag consensus toward its mid (issue #23).
     const quoteMid = (bidPrice + askPrice) / 2;
+    const consensus = ewma(gs.consensus, quoteMid);
 
     return {
       ...gs,
       quotes: (gs.quotes ?? []).map((q) => (q.id === quoteId ? updatedQuote : q)),
-      consensus: ewma(gs.consensus, quoteMid),
+      consensus,
+      consensusHistory: appendHistory(gs.consensusHistory, {
+        at: now,
+        value: consensus,
+        phase: gs.phase as TradingPhase,
+        cause: 'quote',
+        actorId: quote.targetId,
+        actorName: quote.targetName,
+        price: quoteMid,
+      }),
       updatedAt: now,
     };
   }
@@ -493,13 +560,21 @@ export class GameEngine {
       resolution: { side, price, tradeId },
     };
 
+    // A print is the strongest belief signal there is -- someone actually
+    // traded at this price. Drag consensus toward the fill (issue #23).
+    const consensus = ewma(gs.consensus, price);
+
     const gameState: RoomGameState = {
       ...gs,
       quotes: (gs.quotes ?? []).map((q) => (q.id === quoteId ? resolvedQuote : q)),
       matchedTrades: [...gs.matchedTrades, trade],
-      // A print is the strongest belief signal there is -- someone actually
-      // traded at this price. Drag consensus toward the fill (issue #23).
-      consensus: ewma(gs.consensus, price),
+      consensus,
+      // The requester decided to trade; the quoter's own step was already
+      // recorded when they named the price.
+      consensusHistory: appendHistory(
+        gs.consensusHistory,
+        fillPoint(trade, quote.requesterId, consensus, now),
+      ),
       updatedAt: now,
     };
 
@@ -558,14 +633,21 @@ export class GameEngine {
     }));
 
     // Reveal all cards and all crypto verification data in final state
+    const settledAt = Date.now();
     const finalGameState: RoomGameState = {
       ...gs,
+      consensusHistory: appendHistory(gs.consensusHistory, {
+        at: settledAt,
+        value: gs.consensus ?? neutralConsensus(gs.playerCards.length),
+        phase: 'finished',
+        cause: 'settle',
+      }),
       phase: 'finished',
       revealedCommunityCards: gs.communityCards,
       playerCards: gs.playerCards.map((c) => ({ ...c, revealed: true })),
       settlementTotal,
       pnl,
-      updatedAt: Date.now(),
+      updatedAt: settledAt,
       // Reveal all nonces and shuffle seed so anyone can verify the deal
       revealedNonces: gs.allNonces ?? [],
       shuffleSeed: gs.shuffleSeed,

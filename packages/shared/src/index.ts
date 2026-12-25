@@ -218,6 +218,46 @@ export interface QuoteRequest {
   resolution?: { side: 'hit' | 'lift'; price: number; tradeId: string };
 }
 
+// ============================================================================
+// Consensus history (issue #33, "The Debrief")
+// ============================================================================
+
+/**
+ * What made the table's price move (or marked time passing):
+ *   deal    the opening guess, before anyone has spoken
+ *   reveal  a new phase began and a community card was turned over
+ *   quote   someone answered a price request
+ *   fill    someone traded
+ *   settle  the round ended
+ * Only `quote` and `fill` ever change the value. `deal`, `reveal` and `settle`
+ * are there so a chart knows exactly when each phase started and stopped,
+ * rather than guessing from the nominal timers.
+ */
+export type ConsensusCause = 'deal' | 'reveal' | 'quote' | 'fill' | 'settle';
+
+export interface ConsensusPoint {
+  /** Unix ms. */
+  at: number;
+  /** The consensus immediately AFTER this event. */
+  value: number;
+  phase: TradingPhase | 'finished';
+  cause: ConsensusCause;
+  /**
+   * Who acted: the player who named the price (quote), or the one who chose to
+   * trade on it (fill). Private during play -- see api/lib/sanitize.ts.
+   */
+  actorId?: string;
+  actorName?: string;
+  /** The observation folded into the average: a quote's midpoint or a fill's price. */
+  price?: number;
+  /** Fills only: both sides, so the debrief can say who bought and who sold. */
+  buyerId?: string;
+  buyerName?: string;
+  sellerId?: string;
+  sellerName?: string;
+  quantity?: number;
+}
+
 export interface PhaseConfig {
   phase: TradingPhase;
   durationMs: number;
@@ -237,7 +277,11 @@ export const TOTAL_ROUND_MS = PHASE_SEQUENCE.reduce((sum, p) => sum + p.duration
 // scheduleNextRound timer and the client's SettlementScreen countdown both
 // read this one value so the P&L overlay is on screen exactly as long as the
 // server waits (#14). Rooms without a human player never auto-continue at all.
-export const NEXT_ROUND_DELAY_MS = 15_000;
+//
+// 45 s because the overlay now holds the debrief (#33): a chart and a few
+// sentences that a first-time player has to actually read. A host who has
+// finished reading can deal the next round early.
+export const NEXT_ROUND_DELAY_MS = 45_000;
 
 // ============================================================================
 // Commit-Reveal Card Verification

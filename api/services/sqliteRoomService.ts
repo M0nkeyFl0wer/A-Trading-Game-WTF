@@ -723,10 +723,19 @@ export class SqliteRoomService {
       if (room.players.length < 2) {
         throw new RoomServiceError(400, 'At least two players required to start');
       }
+      // Dealing replaces the whole game state, so a start in the middle of a
+      // round would throw away live cards and trades. Only a table that is
+      // waiting or has settled may be dealt.
+      if (room.status !== 'waiting' && room.status !== 'finished') {
+        throw new RoomServiceError(409, 'A round is already in progress');
+      }
 
       return this.prepareRound(room);
     })();
 
+    // The settled round left an automatic deal pending. This start replaces it;
+    // left armed, it would fire partway through the round we just dealt.
+    this.clearNextRoundTimer(prepared.id);
     emitRoomUpdated(prepared);
     this.schedulePhaseTransition(prepared.id, 0);
     return prepared;
@@ -776,7 +785,7 @@ export class SqliteRoomService {
    * Schedule a transition out of the current phase.
    *
    * Phase chain:
-   *   blind (30s) -> flop (20s) -> turn (20s) -> settle -> next round (5s)
+   *   blind (30s) -> flop (20s) -> turn (20s) -> settle -> next round (NEXT_ROUND_DELAY_MS)
    */
   private schedulePhaseTransition(roomId: string, phaseIndex: number): void {
     const timers = this.getTimers(roomId);
@@ -915,30 +924,27 @@ export class SqliteRoomService {
   // Next round automation
   // ---------------------------------------------------------------------------
 
-  private scheduleNextRound(roomId: string, room: RoomRecord): void {
+  private scheduleNextRound(
+    roomId: string,
+    room: RoomRecord,
+    delayMs: number = NEXT_ROUND_DELAY_MS,
+  ): void {
     // Nobody human is watching: stop here and tear the room down (#14).
     if (!hasHumanPlayer(room.players)) {
       this.retireBotOnlyRoom(roomId, 'no human players at settlement');
       return;
     }
-    if (room.players.length < 2) return;
 
-    const timers = this.getTimers(roomId);
-    if (timers.nextRound) clearTimeout(timers.nextRound);
-
-    timers.nextRound = setTimeout(() => {
+    this.clearNextRoundTimer(roomId);
+    this.getTimers(roomId).nextRound = setTimeout(() => {
       this.beginAutomatedRound(roomId).catch((error) => {
         logger.error({ err: error, roomId }, 'failed to start next round');
       });
-    }, NEXT_ROUND_DELAY_MS);
+    }, delayMs);
   }
 
   private async beginAutomatedRound(roomId: string): Promise<RoomRecord | null> {
-    const timers = this.getTimers(roomId);
-    if (timers.nextRound) {
-      clearTimeout(timers.nextRound);
-      timers.nextRound = undefined;
-    }
+    this.clearNextRoundTimer(roomId);
 
     // Humans may have left during the settlement pause -- never deal to an
     // audience of bots (#14).
@@ -954,15 +960,24 @@ export class SqliteRoomService {
       } catch {
         return null;
       }
-      if (room.players.length < 2) return room;
+      // Same guard as startRoom: only a settled table may be dealt again.
+      if (room.status !== 'finished') return null;
+      if (room.players.length < 2) {
+        // Everyone else left during the debrief. Go back to waiting so the
+        // table can take a new player. (Re-arming the phase timer here, as this
+        // used to, walked the settled round through its phases a second time
+        // and paid its P&L out twice.)
+        const waiting: RoomRecord = { ...room, status: 'waiting', updatedAt: Date.now() };
+        this.persistRoom(waiting);
+        return waiting;
+      }
 
       return this.prepareRound(room);
     })();
 
-    if (prepared && prepared.gameState) {
-      emitRoomUpdated(prepared);
-      this.schedulePhaseTransition(prepared.id, 0);
-    }
+    if (!prepared) return null;
+    emitRoomUpdated(prepared);
+    if (prepared.status === 'blind') this.schedulePhaseTransition(prepared.id, 0);
     return prepared;
   }
 
@@ -977,6 +992,13 @@ export class SqliteRoomService {
       this.timers.set(roomId, timers);
     }
     return timers;
+  }
+
+  private clearNextRoundTimer(roomId: string): void {
+    const timers = this.timers.get(roomId);
+    if (!timers?.nextRound) return;
+    clearTimeout(timers.nextRound);
+    timers.nextRound = undefined;
   }
 
   private clearTimers(roomId: string): void {
@@ -1120,6 +1142,16 @@ export class SqliteRoomService {
           );
           autoStarted++;
         }
+      } else {
+        // Restarted while players were still reading the debrief: the timer died
+        // with the old process, so re-arm it for whatever is left of the pause.
+        // Otherwise the table would sit on "Starting next round..." for good.
+        this.scheduleNextRound(
+          row.id,
+          this.loadRoom(row.id),
+          Math.max(0, NEXT_ROUND_DELAY_MS - timeSinceFinish),
+        );
+        resumed++;
       }
     }
 
