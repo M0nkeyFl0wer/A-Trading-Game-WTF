@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import { useGameStore } from '../store';
 import { useAuth } from '../contexts/AuthContext';
+import { useLiveQuotes } from '../hooks/useLiveQuotes';
 import { requestQuote, hitQuote, liftQuote } from '../lib/quotes';
 
 interface QuoteRequestPanelProps {
@@ -11,7 +12,6 @@ interface QuoteRequestPanelProps {
 /** "Ask a player for a price" -- the requester's half of the two-way-quote mechanic. */
 export default function QuoteRequestPanel({ roomId, disabled }: QuoteRequestPanelProps) {
   const players = useGameStore((state) => state.players);
-  const quotes = useGameStore((state) => state.quotes);
   const { currentUser } = useAuth();
   const myId = currentUser?.uid;
   const [submitting, setSubmitting] = useState(false);
@@ -19,10 +19,9 @@ export default function QuoteRequestPanel({ roomId, disabled }: QuoteRequestPane
 
   const opponents = useMemo(() => players.filter((p) => p.id !== myId), [players, myId]);
 
-  const myQuote = useMemo(
-    () => quotes.find((q) => q.requesterId === myId && (q.status === 'pending' || q.status === 'quoted')),
-    [quotes, myId],
-  );
+  // At most one is ever live. Once it times out the names unlock again, so
+  // passing on a price does not cost the player the rest of the phase.
+  const [myQuote] = useLiveQuotes('requesterId', myId);
 
   const handleAsk = async (targetId: string) => {
     if (!currentUser || disabled) return;

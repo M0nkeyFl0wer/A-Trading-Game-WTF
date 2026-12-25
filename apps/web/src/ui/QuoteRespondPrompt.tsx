@@ -1,7 +1,7 @@
-import { useEffect, useMemo, useState } from 'react';
-import { useGameStore } from '../store';
+import { useEffect, useState } from 'react';
 import { useAuth } from '../contexts/AuthContext';
 import { respondToQuote } from '../lib/quotes';
+import { useLiveQuotes } from '../hooks/useLiveQuotes';
 
 interface QuoteRespondPromptProps {
   roomId: string;
@@ -13,17 +13,15 @@ interface QuoteRespondPromptProps {
  * anything else on the table.
  */
 export default function QuoteRespondPrompt({ roomId }: QuoteRespondPromptProps) {
-  const quotes = useGameStore((state) => state.quotes);
   const { currentUser } = useAuth();
   const myId = currentUser?.uid;
   const [bid, setBid] = useState(60);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const incoming = useMemo(
-    () => quotes.find((q) => q.targetId === myId && q.status === 'pending'),
-    [quotes, myId],
-  );
+  // Oldest first; an ignored request drops off when it times out, which lets a
+  // newer one behind it show.
+  const incoming = useLiveQuotes('targetId', myId).find((q) => q.status === 'pending');
 
   useEffect(() => {
     setError(null);

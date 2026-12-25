@@ -13,6 +13,8 @@ export interface LobbyTableSummary {
   host: string;
   players: number;
   capacity: number;
+  /** Learning tables seat honest bots (issue #31). */
+  isLearning?: boolean;
   stakes: string;
   phase: LobbyTablePhase;
   avgTurnSeconds: number;
@@ -95,7 +97,8 @@ const normalizeRoom = (table: any): LobbyTableSummary | null => {
     name: sanitizeInput(String(table?.name ?? 'Untitled table')),
     host: sanitizeInput(String(table?.hostName ?? table?.host ?? 'Dealer')),
     players: Math.max(0, Math.min(8, Number(playerCount))),
-    capacity: Math.max(1, Math.min(8, Number(table?.maxPlayers ?? table?.capacity ?? 6))),
+    capacity: Math.max(1, Math.min(8, Number(table?.maxPlayers ?? table?.capacity ?? 5))),
+    isLearning: table?.mode === 'learning',
     stakes: sanitizeInput(String(table?.stakes ?? stakesFromRoom(table))),
     phase: (['waiting', 'playing', 'finished'] as LobbyTablePhase[]).includes(table?.status)
       ? (table.status as LobbyTablePhase)
