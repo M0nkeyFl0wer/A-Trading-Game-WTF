@@ -26,6 +26,7 @@ export function getDatabase(): Database.Database {
   db.pragma('busy_timeout = 5000');
 
   createTables(db);
+  migrateTables(db);
 
   logger.info({ path: DB_PATH }, 'SQLite database initialized');
   return db;
@@ -41,6 +42,7 @@ function createTables(db: Database.Database): void {
       host_id       TEXT NOT NULL,
       host_name     TEXT NOT NULL,
       max_players   INTEGER NOT NULL DEFAULT 5,
+      mode          TEXT NOT NULL DEFAULT 'floor',
       status        TEXT NOT NULL DEFAULT 'waiting',
       round_number  INTEGER NOT NULL DEFAULT 0,
       round_ends_at INTEGER,
@@ -196,6 +198,23 @@ function createTables(db: Database.Database): void {
     CREATE INDEX IF NOT EXISTS idx_ledger_player ON ledger(player_id);
     CREATE INDEX IF NOT EXISTS idx_compliance_room ON compliance_reports(room_id);
   `);
+}
+
+/**
+ * Bring a database written by an older version up to date.
+ *
+ * `CREATE TABLE IF NOT EXISTS` skips a table that already exists, so a column
+ * added to the schema above never reaches a live file on its own. Adding it here
+ * is safe with rows present: SQLite fills every existing row with the default,
+ * and nothing is rewritten or dropped. Only ever ADD columns here.
+ */
+function migrateTables(db: Database.Database): void {
+  const columns = db.pragma('table_info(rooms)') as Array<{ name: string }>;
+  if (!columns.some((c) => c.name === 'mode')) {
+    // Every room from before modes existed was a normal table (issue #31).
+    db.exec("ALTER TABLE rooms ADD COLUMN mode TEXT NOT NULL DEFAULT 'floor'");
+    logger.info('migrated rooms table: added mode column');
+  }
 }
 
 export function closeDatabase(): void {

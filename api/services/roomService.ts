@@ -3,7 +3,7 @@ import type { Firestore } from 'firebase-admin/firestore';
 import { getFirestoreInstance } from '../lib/firebaseAdmin';
 import { emitRoomUpdated, emitRoomRemoved } from '../lib/roomEvents';
 import { PHASE_SEQUENCE } from '@trading-game/shared';
-import type { TradingPhase } from '@trading-game/shared';
+import type { RoomMode, TradingPhase } from '@trading-game/shared';
 import { gameEngine, type RoomGameState } from './gameEngine';
 
 export type RoomStatus = 'waiting' | 'blind' | 'flop' | 'turn' | 'settling' | 'finished';
@@ -30,6 +30,8 @@ export interface RoomRecord {
   updatedAt: number;
   roundNumber: number;
   gameState?: RoomGameState;
+  /** Table configuration (issue #31). Absent means 'floor', the normal game. */
+  mode?: RoomMode;
 }
 
 export class RoomServiceError extends Error {

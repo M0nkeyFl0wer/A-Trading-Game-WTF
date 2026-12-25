@@ -1,7 +1,7 @@
 import { roomEvents } from '../lib/roomEvents';
 import { logger } from '../lib/logger';
 import type { RoomRecord } from './roomService';
-import type { MatchedTrade } from '@trading-game/shared';
+import { DECK_MEAN, type MatchedTrade } from '@trading-game/shared';
 
 // ---------------------------------------------------------------------------
 // Commentary types
@@ -13,6 +13,41 @@ export interface Commentary {
   text: string;
   priority: 'low' | 'medium' | 'high';
   character: CommentaryCharacter;
+}
+
+// ---------------------------------------------------------------------------
+// Learning-room narration (issue #31)
+// ---------------------------------------------------------------------------
+
+/**
+ * What the Dealer says when a phase changes in a learning room: the same events
+ * as the normal table, but stating what happened instead of adding colour. A
+ * beginner can't yet tell a joke about bulls from a hint about the price.
+ */
+function learningLine(room: RoomRecord): string | null {
+  const gs = room.gameState;
+  if (!gs) return null;
+  const cards = gs.revealedCommunityCards ?? [];
+  const average = DECK_MEAN.toFixed(1);
+
+  switch (gs.phase) {
+    case 'blind':
+      return `Round ${gs.roundNumber}. One hidden card each, three shared cards still face down. `
+        + 'We are trading the total of all of them.';
+    case 'flop':
+    case 'turn': {
+      const card = cards[cards.length - 1];
+      if (card === undefined) return null;
+      return `The ${gs.phase === 'flop' ? 'first' : 'second'} shared card is ${card}. `
+        + `An average card is about ${average}.`;
+    }
+    case 'finished':
+      return gs.settlementTotal === undefined
+        ? null
+        : `The total is ${gs.settlementTotal}. Buying below it made money, and so did selling above it.`;
+    default:
+      return null;
+  }
 }
 
 // ---------------------------------------------------------------------------
@@ -74,6 +109,13 @@ class CommentatorService {
     });
 
     if (!gs) return comments;
+
+    // A learning room gets plain narration only: no banter, no remarks on
+    // whether a price was bold.
+    if (room.mode === 'learning') {
+      const text = room.status !== prev?.status ? learningLine(room) : null;
+      return text ? [{ text, priority: 'high', character: 'DEALER' }] : comments;
+    }
 
     // ----- Phase transitions -----
     if (room.status !== prev?.status) {

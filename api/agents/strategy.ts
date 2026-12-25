@@ -34,6 +34,7 @@
  */
 
 import { estimateFairValue } from '@trading-game/shared';
+import type { RoomMode } from '@trading-game/shared';
 import { bluffedQuoteMid, PERSONALITY_CONFIGS } from './personalities';
 
 // ---------------------------------------------------------------------------
@@ -270,4 +271,22 @@ export function getStrategyForCharacter(character: string | undefined): Strategy
     return createCharacterStrategy(character);
   }
   return createBaselineStrategy();
+}
+
+/**
+ * Resolve the Strategy for a bot seated in a given room (issue #31).
+ *
+ * This is the whole of "the bots don't bluff" in learning mode: every seat gets
+ * the honest baseline, whatever character sits in it. The bot keeps its name and
+ * face; only the pricing changes. Both places that ask a bot to decide (the
+ * coordinator's tick and botService's answer to a human) must come through here,
+ * otherwise a beginner is told prices are honest while one path still bluffs.
+ */
+export function getStrategyForRoom(
+  room: { mode?: RoomMode },
+  character: string | undefined,
+): Strategy {
+  return room.mode === 'learning'
+    ? createBaselineStrategy()
+    : getStrategyForCharacter(character);
 }

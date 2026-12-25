@@ -101,6 +101,9 @@ export function sanitizeRoomForPlayer(room: RoomRecord, playerId: string | undef
     hostId: room.hostId,
     hostName: room.hostName,
     maxPlayers: room.maxPlayers,
+    // Table configuration, public by design: the client shows the guide and an
+    // honest-bots label from it.
+    mode: room.mode ?? 'floor',
     status: room.status,
     players: room.players?.map(p => ({
       id: p.id,

@@ -1,13 +1,13 @@
 import type { TradingAgent, AgentContext, AgentResponse, AgentActionType } from './types';
 import type { RoomRecord, RoomPlayer } from '../services/roomService';
 import type { TradingPhase } from '@trading-game/shared';
-import { PHASE_SEQUENCE } from '@trading-game/shared';
+import { isQuoteLive, phaseDurationMs } from '@trading-game/shared';
 import { roomService, RoomServiceError } from '../services/roomService';
 import { knowledgeGraph } from '../services/knowledgeGraph';
 import { commentatorService, type CommentaryCharacter } from '../services/commentatorService';
 import { logger } from '../lib/logger';
 import {
-  getStrategyForCharacter,
+  getStrategyForRoom,
   type PublicState,
   type PrivateState,
   type QuoteTarget,
@@ -156,7 +156,10 @@ export class FloorCoordinator {
     // FLOOR MODE (issue #25/#28): bots trade ONLY through quotes. Hand the tick
     // to the quote-driven path and return -- the order-book code below never
     // runs, so submitOrder is never called for a floor-mode bot.
-    if (this.config.floorMode) {
+    //
+    // A learning room (issue #31) always takes this path, even with the flag off:
+    // the order-book agents below price by personality, so they cannot be honest.
+    if (this.config.floorMode || room.mode === 'learning') {
       await this.runFloorTick(roomId, room, gs, botPlayers);
       return;
     }
@@ -283,17 +286,18 @@ export class FloorCoordinator {
   ): Promise<void> {
     const botIds = new Set(botPlayers.map((p) => p.id));
     const quotes = gs.quotes ?? [];
+    const now = Date.now();
 
     // --- Phase 1: RESOLVE answered, bot-initiated quotes -------------------
     for (const quote of quotes) {
-      if (quote.status !== 'quoted') continue;
+      if (quote.status !== 'quoted' || !isQuoteLive(quote, now)) continue;
       if (!botIds.has(quote.requesterId)) continue; // only bot-initiated
       if (quote.bidPrice === undefined || quote.askPrice === undefined) continue;
 
       const requester = botPlayers.find((p) => p.id === quote.requesterId);
       if (!requester) continue;
 
-      const strat = getStrategyForCharacter(requester.character);
+      const strat = getStrategyForRoom(room, requester.character);
       const priv = this.buildPrivateState(requester, gs, {
         answered: { quoteId: quote.id, bid: quote.bidPrice, ask: quote.askPrice },
       });
@@ -315,10 +319,10 @@ export class FloorCoordinator {
     // A bot is "idle" only if it has no quote of its own already in flight --
     // the roomService enforces one active outbound quote per requester, so this
     // both respects that invariant and keeps the flow paced.
+    // A price the bot passed on frees it once the price times out. Honest bots
+    // pass often, so without that a learning table would fall silent.
     const hasActiveOutbound = (botId: string): boolean =>
-      quotes.some(
-        (q) => q.requesterId === botId && (q.status === 'pending' || q.status === 'quoted'),
-      );
+      quotes.some((q) => q.requesterId === botId && isQuoteLive(q, now));
 
     // Rank idle bots by how badly their strategy wants to act, then cap the
     // number that fire this tick (maxActionsPerTick) so a crowded table does not
@@ -328,7 +332,7 @@ export class FloorCoordinator {
       .slice(0, this.config.maxActionsPerTick);
 
     for (const bot of initiators) {
-      const strat = getStrategyForCharacter(bot.character);
+      const strat = getStrategyForRoom(room, bot.character);
       const priv = this.buildPrivateState(bot, gs, {});
       const action = strat.decide(this.buildPublicState(bot, room, gs), priv);
       if (action.type !== 'requestQuote') continue;
@@ -360,7 +364,7 @@ export class FloorCoordinator {
       const target = botPlayers.find((p) => p.id === quote.targetId);
       if (!target) continue;
 
-      const strat = getStrategyForCharacter(target.character);
+      const strat = getStrategyForRoom(room, target.character);
       const priv = this.buildPrivateState(target, latestGs, {
         pendingForMe: { quoteId: quote.id },
       });
@@ -400,15 +404,13 @@ export class FloorCoordinator {
       .filter((p) => p.id !== self.id)
       .map((p) => ({ id: p.id, isBot: !!p.isBot }));
 
-    // Phase length for time-pressure normalisation. Fall back to the blind
-    // phase's duration if the phase is somehow unknown.
-    const phaseCfg = PHASE_SEQUENCE.find((p) => p.phase === gs.phase);
-    const phaseDurationMs = phaseCfg?.durationMs ?? PHASE_SEQUENCE[0].durationMs;
+    // Phase length for time-pressure normalisation, as this room runs it.
+    const phaseLength = phaseDurationMs(gs.phase as TradingPhase, room.mode, gs.roundNumber);
 
     return {
       consensus: gs.consensus,
       timeRemainingMs: Math.max(0, (gs.phaseEndsAt ?? Date.now()) - Date.now()),
-      phaseDurationMs,
+      phaseDurationMs: phaseLength,
       targets,
       rng: this.rng,
     };
