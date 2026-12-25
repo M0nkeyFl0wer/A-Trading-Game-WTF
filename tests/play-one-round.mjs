@@ -3,7 +3,9 @@
 //
 //   BASE_URL=http://127.0.0.1:3000 OUT=/tmp/round node tests/play-one-round.mjs
 //
-// Optional: CHROME=/path/to/chrome, VIEWPORT=390x844 (phone).
+// Optional: CHROME=/path/to/chrome, VIEWPORT=390x844 (phone),
+// MODE=learning (one click from the lobby to the Dealer's guided round, checking
+// that every guide step appears; the default plays a normal table).
 // Exits non-zero if any beat of the round does not happen. The money check is
 // done against the page itself: my P&L must equal the sum of my own fills
 // marked at the settlement total.
@@ -13,6 +15,7 @@ import assert from 'node:assert/strict';
 
 const BASE = process.env.BASE_URL ?? 'http://127.0.0.1:3000';
 const OUT = process.env.OUT ?? '/tmp/trading-round';
+const LEARNING = process.env.MODE === 'learning';
 const [width, height] = (process.env.VIEWPORT ?? '1280x860').split('x').map(Number);
 mkdirSync(OUT, { recursive: true });
 
@@ -41,36 +44,82 @@ const trade = async (who, side) => {
   const button = page.getByRole('button', { name: side === 'buy' ? /^Lift the offer/ : /^Hit the bid/ });
   await button.waitFor({ timeout: 10_000 });
   await shot(`quote-from-${who.toLowerCase().replace(/\W+/g, '-')}`);
+  if (LEARNING) await guide('decide');
   const price = Number(await button.locator('b').innerText());
   await button.click();
   return { side, price };
 };
 
-try {
-  await page.goto(BASE);
-  await page.getByRole('heading', { name: 'Trading Game Lobby' }).waitFor();
-  await shot('lobby');
+/** Wait until the Dealer's guide shows one of these steps; returns its text. */
+const guide = async (step, timeout = 10_000) => {
+  const panel = page.locator(`.dealer-guide[data-step="${step}"]`);
+  await panel.waitFor({ timeout });
+  await shot(`guide-${step}`);
+  const text = await panel.innerText();
+  console.log(`  guide[${step}]: ${text.replace(/\s*\n+\s*/g, ' | ')}`);
+  return text;
+};
+
+/** Lobby -> a normal table made with the form, two bots, round started. */
+const openNormalTable = async () => {
   await page.getByRole('button', { name: /create|launch|new table/i }).first().click();
   await shot('create-table');
   await page.getByRole('dialog').locator('input').first().fill('Evidence table');
+  assert.equal(await page.getByLabel(/^Seats/).inputValue(), '5', 'new tables should default to 5 seats');
   await page.getByRole('dialog').locator('button[type=submit]').click();
   await page.waitForURL(/\/table\//);
   const skip = page.getByRole('button', { name: 'Skip' });
   await skip.waitFor(); await shot('walkthrough'); await skip.click();
   for (let i = 0; i < 2; i++) { await page.getByRole('button', { name: 'Add Bot' }).click(); await page.waitForTimeout(900); }
   await page.getByRole('button', { name: 'Start Round' }).click();
+};
+
+/** Lobby -> learning table in one click, dealt from the guide itself. */
+const openLearningTable = async () => {
+  await page.getByRole('button', { name: 'Learn to play' }).click();
+  await page.waitForURL(/\/table\//);
+  await guide('ready');
+  assert.equal(await page.locator('.walkthrough-overlay').count(), 0, 'two teachers at once');
+  const bots = await page.locator('.chip-row .chip').allInnerTexts();
+  assert.equal(new Set(bots).size, 4, `expected 4 distinct bots, got ${bots}`);
+  await page.getByRole('button', { name: 'Deal the cards' }).click();
+};
+
+try {
+  await page.goto(BASE);
+  await page.getByRole('heading', { name: 'Trading Game Lobby' }).waitFor();
+  await shot('lobby');
+  await (LEARNING ? openLearningTable() : openNormalTable());
   await phase('Blind', 8000);
-  await page.waitForTimeout(4000);
+  if (LEARNING) {
+    await guide('card');
+    await page.getByRole('button', { name: 'Next: ask for a price' }).click();
+    await page.waitForTimeout(700); // let the scroll finish
+    await guide('ask');
+  } else {
+    await page.waitForTimeout(4000);
+  }
   await shot('blind');
   const names = await page.locator('.chip-row .chip').allInnerTexts();
   console.log(names);
   const fills = [await trade(names[0], 'buy')];
-  await phase('Flop', 40_000); await shot('flop');
+  if (LEARNING) await guide('traded');
+  await phase('Flop', 70_000); await shot('flop');
+  if (LEARNING) assert.match(await guide('reveal'), /first shared card/);
   fills.push(await trade(names[1], 'sell'));
-  await phase('Turn', 40_000); await shot('turn');
-  await phase('Round complete', 40_000);
+  await phase('Turn', 50_000); await shot('turn');
+  if (LEARNING) assert.match(await guide('reveal'), /second shared card/);
+  await phase('Round complete', 50_000);
   await page.waitForTimeout(2500);
   await shot('settlement');
+  if (LEARNING) {
+    // Whatever is painted on top at the total must belong to the settlement screen.
+    const covered = await page.locator('.settlement-total-reveal').evaluate((el) => {
+      const r = el.getBoundingClientRect();
+      return !el.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2));
+    });
+    assert.equal(covered, false, 'the guide covers the settlement total');
+  }
   // Settlement must agree with my own fills: buy pays (total - price), sell (price - total).
   const total = Number((await page.locator('.settlement-total-reveal div').innerText()).trim());
   const expected = fills.reduce((sum, f) => sum + (f.side === 'buy' ? total - f.price : f.price - total), 0);
@@ -99,6 +148,14 @@ try {
   await page.getByText(/^Round 2 · Blind/).waitFor({ timeout: 5000 });
   await page.waitForTimeout(800);
   await shot('next-round');
+  if (LEARNING) {
+    // Round 2: the guide explains round 1's result, then goes quiet.
+    const result = await guide('result');
+    const net = Number(result.match(/Together: ([+−\d.]+)/)[1].replace('−', '-'));
+    assert.equal(net, pnl, 'the guide reports a different result from settlement');
+    await page.getByRole('button', { name: 'Got it' }).click();
+    await guide('reminder');
+  }
 } catch (e) {
   await shot('FAILED'); console.error(e); process.exitCode = 1;
 } finally {

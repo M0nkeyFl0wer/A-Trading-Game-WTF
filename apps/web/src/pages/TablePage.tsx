@@ -1,4 +1,4 @@
-import { useParams, useNavigate } from 'react-router-dom';
+import { useLocation, useParams, useNavigate } from 'react-router-dom';
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { estimateFairValue } from '@trading-game/shared';
 import OrderForm from '../ui/OrderForm';
@@ -15,6 +15,7 @@ import PrintsTicker from '../ui/PrintsTicker';
 import TradingFloor from '../ui/TradingFloor';
 import QuoteRequestPanel from '../ui/QuoteRequestPanel';
 import Walkthrough from '../ui/Walkthrough';
+import DealerGuide from '../ui/DealerGuide';
 import QuoteRespondPrompt from '../ui/QuoteRespondPrompt';
 import TradeBlotter from '../ui/TradeBlotter';
 import { useGameVoice } from '../hooks/useGameVoice';
@@ -47,6 +48,8 @@ export default function TablePage() {
   const [addingBot, setAddingBot] = useState(false);
   const { currentUser } = useAuth();
   const navigate = useNavigate();
+  // Set by the lobby when it could not seat every bot it promised.
+  const lobbyNotice = (useLocation().state as { notice?: string | null } | null)?.notice;
   const isHost = Boolean(currentUser && room?.hostId && currentUser.uid === room.hostId);
 
   const { queueVoice, announceEvent, playCharacterReaction } = useGameVoice({
@@ -128,6 +131,10 @@ export default function TablePage() {
   }
 
   const noticeMessage = roomError || (roomStatus === 'loading' && !room ? 'Connecting to table...' : null);
+  // Stale as soon as the table fills up or the game starts.
+  const showLobbyNotice = Boolean(
+    lobbyNotice && room?.status === 'waiting' && room.players.length < room.maxPlayers,
+  );
   const isLoadingRoom = roomStatus === 'loading' && !room;
 
   /**
@@ -169,7 +176,8 @@ export default function TablePage() {
         const payload = await response.json().catch(() => ({}));
         throw new Error(payload?.error || 'Unable to start round');
       }
-      setActionMessage('Launching new round...');
+      setActionMessage('Dealing the cards...');
+      setTimeout(() => setActionMessage(null), 2000);
     } catch (err) {
       console.error('Failed to start round', err);
       setActionError(err instanceof Error ? err.message : 'Unable to start round');
@@ -264,8 +272,13 @@ export default function TablePage() {
         </div>
       </header>
 
-      {(noticeMessage || actionMessage || actionError) && (
+      {(noticeMessage || actionMessage || actionError || showLobbyNotice) && (
         <div className="stack">
+          {showLobbyNotice && (
+            <div className="inline-notice inline-notice--error" role="alert">
+              {lobbyNotice}
+            </div>
+          )}
           {noticeMessage && (
             <div className={`inline-notice ${roomError ? 'inline-notice--error' : 'inline-notice--info'}`} role="status">
               {noticeMessage}
@@ -304,14 +317,22 @@ export default function TablePage() {
         // A plain block wrapper -- .floor relies on aspect-ratio sizing, which
         // collapses if it's a direct child of .page's flex column layout.
         <div>
-          {/* First-run, skippable, replayable how-to-play overlay (issue #30). */}
-          <Walkthrough />
+          {/* One teacher at a time: a learning room has the Dealer's guide (#31),
+              every other room the first-run overlay (#30). Neither shows until the
+              room has loaded, so the overlay can't flash up over a lesson. */}
+          {room?.mode === 'learning' && (
+            <DealerGuide onDeal={isHost ? handleStartRound : undefined} dealing={startingRound} />
+          )}
+          {room?.mode === 'floor' && <Walkthrough />}
           <PrintsTicker />
           <TradingFloor />
 
           <div className="grid grid--sidebar" style={{ alignItems: 'start', marginTop: 16 }}>
             <div className="grid" style={{ gap: 16 }}>
-              <QuoteRequestPanel roomId={id} disabled={!isTradingActive} />
+              {/* The guide scrolls to this id. */}
+              <div id="ask-for-a-price">
+                <QuoteRequestPanel roomId={id} disabled={!isTradingActive} />
+              </div>
               <QuoteRespondPrompt roomId={id} />
               {hostControls}
             </div>

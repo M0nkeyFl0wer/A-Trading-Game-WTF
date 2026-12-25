@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { io, type Socket } from 'socket.io-client';
-import type { Order, MatchedTrade, QuoteRequest, TradingPhase } from '@trading-game/shared';
+import type { Order, MatchedTrade, QuoteRequest, RoomMode, TradingPhase } from '@trading-game/shared';
 import { sanitizeInput } from '../lib/security';
 import { authHeaders } from '../lib/devIdentity';
 import { useAuth } from '../contexts/AuthContext';
@@ -19,6 +19,7 @@ interface NormalizedRoom {
   hostName: string;
   hostId?: string;
   maxPlayers: number;
+  mode: RoomMode;
   players: PlayerState[];
   updatedAt: number;
   roundNumber?: number;
@@ -111,7 +112,8 @@ const normalizeRoom = (payload: any): NormalizedRoom | null => {
     status: sanitizeInput(String(payload.status ?? 'waiting')),
     hostName,
     hostId: payload.hostId ? sanitizeInput(String(payload.hostId)) : undefined,
-    maxPlayers: Number(payload.maxPlayers ?? 6),
+    maxPlayers: Number(payload.maxPlayers ?? 5),
+    mode: payload.mode === 'learning' ? 'learning' : 'floor',
     players: normalizePlayers(payload.players, hostName),
     updatedAt: Number(payload.updatedAt ?? Date.now()),
     roundNumber: Number(payload.roundNumber ?? payload.gameState?.roundNumber ?? 0) || undefined,
@@ -130,6 +132,7 @@ export function useRoomState(roomId?: string) {
   const [error, setError] = useState<string | null>(null);
   const socketRef = useRef<Socket | null>(null);
 
+  const resetGame = useGameStore((state) => state.resetGame);
   const setPlayers = useGameStore((state) => state.setPlayers);
   const setGamePhase = useGameStore((state) => state.setGamePhase);
   const setRoundNumber = useGameStore((state) => state.setRoundNumber);
@@ -283,6 +286,15 @@ export function useRoomState(roomId?: string) {
     },
     [roomId, currentUser, updateRoomState],
   );
+
+  // The store outlives the page, and a room that has not been dealt yet sends no
+  // game state to overwrite it. Without this, a new table opens showing the card
+  // and total from the table you just left. Declared before the fetch effect so
+  // it always runs first.
+  useEffect(() => {
+    resetGame();
+    setPlayers([]); // resetGame seats demo players, who are not at this table
+  }, [roomId, resetGame, setPlayers]);
 
   useEffect(() => {
     if (!roomId) {

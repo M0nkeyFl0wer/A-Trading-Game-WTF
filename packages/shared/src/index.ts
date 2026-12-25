@@ -270,6 +270,57 @@ export const PHASE_SEQUENCE: PhaseConfig[] = [
   { phase: 'turn',  durationMs: 20_000, communityCardsRevealed: 2 },
 ];
 
+// ============================================================================
+// Room modes (issue #31)
+// ============================================================================
+
+/**
+ * A mode is CONFIGURATION of the one engine, never a second game: same deck,
+ * same phases, same settlement.
+ *
+ *   floor     the normal table -- the character bots bluff
+ *   learning  every bot quotes its honest fair value, the Dealer guides the
+ *             first round, and that first round runs slower
+ */
+export const ROOM_MODES = ['floor', 'learning'] as const;
+export type RoomMode = (typeof ROOM_MODES)[number];
+
+export function isRoomMode(value: unknown): value is RoomMode {
+  return (ROOM_MODES as readonly unknown[]).includes(value);
+}
+
+// A beginner has to read an explanation AND act before the clock runs out, and
+// 30 s is not enough for both. Only round 1 is stretched: from round 2 on, a
+// learning table runs at the speed the player will meet everywhere else.
+const LEARNING_FIRST_ROUND_MS: Partial<Record<TradingPhase, number>> = {
+  blind: 60_000,
+  flop: 35_000,
+  turn: 35_000,
+};
+
+/** How long a trading phase lasts in this room, on this round. */
+export function phaseDurationMs(
+  phase: TradingPhase,
+  mode: RoomMode | undefined,
+  roundNumber: number,
+): number {
+  const standard = PHASE_SEQUENCE.find((p) => p.phase === phase)?.durationMs ?? 0;
+  if (mode !== 'learning' || roundNumber > 1) return standard;
+  return LEARNING_FIRST_ROUND_MS[phase] ?? standard;
+}
+
+/**
+ * Can this quote still be answered or traded on?
+ *
+ * The status alone is not enough. The engine only flips a stale quote to
+ * 'expired' when the phase turns, so a price nobody took keeps saying 'quoted'
+ * after its deadline. In a 30 s phase that hardly showed; in a longer one it
+ * would lock the asker out of asking anyone else.
+ */
+export function isQuoteLive(quote: QuoteRequest, now: number): boolean {
+  return (quote.status === 'pending' || quote.status === 'quoted') && now < quote.expiresAt;
+}
+
 // Total phase duration for the full round
 export const TOTAL_ROUND_MS = PHASE_SEQUENCE.reduce((sum, p) => sum + p.durationMs, 0);
 

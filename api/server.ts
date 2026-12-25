@@ -221,6 +221,7 @@ roomEvents.on('room:updated', (room: any) => {
     status: room.status,
     hostName: room.hostName,
     maxPlayers: room.maxPlayers,
+    mode: room.mode ?? 'floor',
     players: room.players?.map((p: any) => ({ id: p.id, name: p.name, character: p.character, isBot: p.isBot })),
     updatedAt: room.updatedAt,
     // createdAt lets the lobby keep a stable sort order; without it the client

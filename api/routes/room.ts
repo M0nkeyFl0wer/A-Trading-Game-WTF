@@ -1,6 +1,6 @@
 import { Router, Request, Response } from 'express';
-import { sanitizeInput } from '@trading-game/shared';
-import type { CharacterType } from '@trading-game/shared';
+import { isRoomMode, ROOM_MODES, sanitizeInput } from '@trading-game/shared';
+import type { CharacterType, RoomMode } from '@trading-game/shared';
 import { roomService, RoomServiceError } from '../services/roomService';
 import { botService } from '../services/botService';
 import { sanitizeRoomForPlayer } from '../lib/sanitize';
@@ -17,6 +17,17 @@ const parseRoomName = (value: unknown): string => {
   return sanitized;
 };
 
+// Leaving the mode out is fine (a normal table); a mode we don't know is an
+// error, so a typo can't quietly seat a beginner with bluffing bots.
+const parseMode = (value: unknown): RoomMode => {
+  if (value === undefined || value === null) return 'floor';
+  if (!isRoomMode(value)) {
+    throw new RoomServiceError(400, `Mode must be one of: ${ROOM_MODES.join(', ')}`);
+  }
+  return value;
+};
+
+// Five seats is the table the game is designed around (issue #40).
 const parseMaxPlayers = (value: unknown): number => {
   const num = Number(value ?? 5);
   if (!Number.isInteger(num) || num < 2 || num > 8) {
@@ -121,6 +132,7 @@ router.get('/', async (req: Request, res: Response) => {
       status: room.status,
       hostName: room.hostName,
       maxPlayers: room.maxPlayers,
+      mode: room.mode ?? 'floor',
       players: room.players?.map(p => ({
         id: p.id,
         name: p.name,
@@ -159,8 +171,9 @@ router.post('/create', async (req: Request, res: Response) => {
   try {
     const name = parseRoomName(req.body?.name);
     const maxPlayers = parseMaxPlayers(req.body?.maxPlayers);
+    const mode = parseMode(req.body?.mode);
     const hostName = getDisplayName(req);
-    const room = await roomService.createRoom(name, maxPlayers, req.user.id, hostName);
+    const room = await roomService.createRoom(name, maxPlayers, req.user.id, hostName, mode);
     return res.status(201).json({ success: true, room: sanitizeRoomForPlayer(room, req.user.id) });
   } catch (error) {
     return handleRoomError(error, res);

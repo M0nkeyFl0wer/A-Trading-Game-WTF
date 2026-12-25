@@ -2,8 +2,14 @@ import { randomInt, randomUUID } from 'crypto';
 import type Database from 'better-sqlite3';
 import { getDatabase } from './database';
 import { emitRoomUpdated, emitRoomRemoved } from '../lib/roomEvents';
-import { PHASE_SEQUENCE, NEXT_ROUND_DELAY_MS } from '@trading-game/shared';
-import type { Order } from '@trading-game/shared';
+import {
+  PHASE_SEQUENCE,
+  NEXT_ROUND_DELAY_MS,
+  isQuoteLive,
+  isRoomMode,
+  phaseDurationMs,
+} from '@trading-game/shared';
+import type { Order, RoomMode, TradingPhase } from '@trading-game/shared';
 import { gameEngine, type RoomGameState } from './gameEngine';
 import type { RoomRecord, RoomPlayer, RoomStatus } from './roomService';
 import { RoomServiceError } from './roomService';
@@ -25,6 +31,18 @@ const BOT_NAMES: Record<string, string> = {
 };
 // NEXT_ROUND_DELAY_MS now lives in @trading-game/shared so the client countdown
 // and this server timer cannot drift apart again (#14).
+
+// The engine stamps the standard phase length on every deal and reveal. A room
+// may run a phase longer (issue #31), so shift the deadline by the difference.
+// phaseEndsAt is the one clock: the server timer, quote expiry and the browser
+// countdown all read it, so moving it here moves all three together.
+const applyRoomPhaseLength = (room: RoomRecord, gameState: RoomGameState): RoomGameState => {
+  const phase = gameState.phase as TradingPhase;
+  const extra =
+    phaseDurationMs(phase, room.mode, gameState.roundNumber) -
+    phaseDurationMs(phase, 'floor', gameState.roundNumber);
+  return extra === 0 ? gameState : { ...gameState, phaseEndsAt: gameState.phaseEndsAt + extra };
+};
 
 type RoomTimers = {
   phaseTransition?: NodeJS.Timeout;
@@ -93,6 +111,7 @@ interface RoomRow {
   host_id: string;
   host_name: string;
   max_players: number;
+  mode: string;
   status: string;
   round_number: number;
   round_ends_at: number | null;
@@ -135,6 +154,8 @@ function rowToRoomRecord(row: RoomRow, playerRows: PlayerRow[]): RoomRecord {
     hostId: row.host_id,
     hostName: row.host_name,
     maxPlayers: row.max_players,
+    // An unknown value (hand-edited row, newer version) plays as a normal table.
+    mode: isRoomMode(row.mode) ? row.mode : 'floor',
     status: row.status as RoomStatus,
     players,
     createdAt: row.created_at,
@@ -165,8 +186,8 @@ export class SqliteRoomService {
     const db = this.db;
     return {
       insertRoom: db.prepare(`
-        INSERT INTO rooms (id, name, host_id, host_name, max_players, status, round_number, round_ends_at, game_state, pending_trades, created_at, updated_at)
-        VALUES (@id, @name, @host_id, @host_name, @max_players, @status, @round_number, @round_ends_at, @game_state, @pending_trades, @created_at, @updated_at)
+        INSERT INTO rooms (id, name, host_id, host_name, max_players, mode, status, round_number, round_ends_at, game_state, pending_trades, created_at, updated_at)
+        VALUES (@id, @name, @host_id, @host_name, @max_players, @mode, @status, @round_number, @round_ends_at, @game_state, @pending_trades, @created_at, @updated_at)
       `),
       updateRoom: db.prepare(`
         UPDATE rooms SET
@@ -287,13 +308,20 @@ export class SqliteRoomService {
     return this.loadRoom(roomId);
   }
 
-  async createRoom(name: string, maxPlayers: number, hostId: string, hostName: string): Promise<RoomRecord> {
+  async createRoom(
+    name: string,
+    maxPlayers: number,
+    hostId: string,
+    hostName: string,
+    mode: RoomMode = 'floor',
+  ): Promise<RoomRecord> {
     const hostPlayer: RoomPlayer = { ...createPlayer(hostId, hostName, 0), character: 'DEALER' };
     const now = Date.now();
     const room: RoomRecord = {
       id: createRoomId(),
       name,
       maxPlayers,
+      mode,
       hostId,
       hostName,
       status: 'waiting',
@@ -310,6 +338,7 @@ export class SqliteRoomService {
         host_id: room.hostId,
         host_name: room.hostName,
         max_players: room.maxPlayers,
+        mode,
         status: room.status,
         round_number: room.roundNumber,
         round_ends_at: null,
@@ -571,8 +600,11 @@ export class SqliteRoomService {
       }
 
       // Max one active outbound quote per requester -- kills spam-pinging one target.
+      // A price that timed out is not active: passing on it must not cost the
+      // player the rest of the phase.
+      const now = Date.now();
       const activeRequest = (room.gameState?.quotes ?? []).find(
-        (q) => q.requesterId === requesterId && (q.status === 'pending' || q.status === 'quoted'),
+        (q) => q.requesterId === requesterId && isQuoteLive(q, now),
       );
       if (activeRequest) {
         throw new RoomServiceError(400, 'You already have an active quote request');
@@ -584,10 +616,11 @@ export class SqliteRoomService {
       return updatedRoom;
     })();
 
-    // The invariant above guarantees exactly one fresh 'pending' quote from this requester.
-    const quote = updated.gameState?.quotes?.find(
-      (q) => q.requesterId === requesterId && q.status === 'pending',
-    );
+    // The engine appends, so the new request is this requester's LAST pending
+    // quote. An earlier one can still say 'pending' if it timed out unanswered.
+    const quote = updated.gameState?.quotes
+      ?.filter((q) => q.requesterId === requesterId && q.status === 'pending')
+      .pop();
     emitGameEvent('quote_request', roomId, updated.roundNumber, {
       quoteId: quote?.id,
       requesterId,
@@ -751,7 +784,7 @@ export class SqliteRoomService {
   private prepareRound(room: RoomRecord): RoomRecord {
     const roundNumber = room.roundNumber + 1;
     const roomForDeal: RoomRecord = { ...room, roundNumber };
-    const gameState = gameEngine.dealRound(roomForDeal);
+    const gameState = applyRoomPhaseLength(room, gameEngine.dealRound(roomForDeal));
 
     const prepared: RoomRecord = {
       ...room,
@@ -786,6 +819,7 @@ export class SqliteRoomService {
    *
    * Phase chain:
    *   blind (30s) -> flop (20s) -> turn (20s) -> settle -> next round (NEXT_ROUND_DELAY_MS)
+   * (round 1 of a learning room runs longer, see applyRoomPhaseLength)
    */
   private schedulePhaseTransition(roomId: string, phaseIndex: number): void {
     const timers = this.getTimers(roomId);
@@ -836,11 +870,12 @@ export class SqliteRoomService {
         return null;
       }
 
-      const newState = gameEngine.advancePhase(room);
-      if (!newState) {
+      const nextState = gameEngine.advancePhase(room);
+      if (!nextState) {
         // Past last phase -- will settle outside transaction
         return null;
       }
+      const newState = applyRoomPhaseLength(room, nextState);
 
       const updated: RoomRecord = {
         ...room,
@@ -1081,8 +1116,11 @@ export class SqliteRoomService {
       let nextIndex = currentPhaseIndex + 1;
 
       // Skip through any fully-elapsed subsequent phases
-      while (nextIndex < PHASE_SEQUENCE.length && elapsed > PHASE_SEQUENCE[nextIndex].durationMs) {
-        elapsed -= PHASE_SEQUENCE[nextIndex].durationMs;
+      const mode = isRoomMode(row.mode) ? row.mode : 'floor';
+      const lengthOf = (index: number) =>
+        phaseDurationMs(PHASE_SEQUENCE[index].phase, mode, gs.roundNumber);
+      while (nextIndex < PHASE_SEQUENCE.length && elapsed > lengthOf(nextIndex)) {
+        elapsed -= lengthOf(nextIndex);
         nextIndex++;
       }
 
@@ -1192,8 +1230,9 @@ export class SqliteRoomService {
           return null;
         }
 
-        const newState = gameEngine.advancePhase(room);
-        if (!newState) return null;
+        const nextState = gameEngine.advancePhase(room);
+        if (!nextState) return null;
+        const newState = applyRoomPhaseLength(room, nextState);
 
         const updated: RoomRecord = {
           ...room,

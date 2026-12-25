@@ -4,7 +4,7 @@ import { roomEvents } from '../lib/roomEvents';
 import { gameEvents, type GameEvent } from '../lib/gameEvents';
 import { FloorCoordinator } from '../agents/floorCoordinator';
 import { createPersonalityAgent } from '../agents/personalities';
-import { getStrategyForCharacter } from '../agents/strategy';
+import { getStrategyForRoom } from '../agents/strategy';
 import { isFloorModeEnabled } from '../lib/featureFlags';
 
 // A targeted quote request deserves a faster answer than the passive 3s tick
@@ -149,7 +149,8 @@ class BotService {
     // now via `decide`, so there is one and only one place bot pricing lives.
     // This handles the HUMAN -> bot quote (a human asked a bot for a price);
     // bot -> bot quotes are answered inside the FloorCoordinator's floor tick.
-    const strategy = getStrategyForCharacter(bot.character);
+    // In a learning room the same call returns the honest baseline (issue #31).
+    const strategy = getStrategyForRoom(room, bot.character);
     const action = strategy.decide(
       {
         consensus: gs.consensus,

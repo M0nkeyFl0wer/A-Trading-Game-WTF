@@ -3,38 +3,32 @@ import type { FormEvent } from 'react';
 import { sanitizeInput } from '../lib/security';
 import { useFocusTrap } from '../hooks/useFocusTrap';
 
+// Only what the server acts on. Tick size, house fee and a voice switch used to
+// be here and did nothing; "Rounds" was sent as the number of seats (issue #40).
 export interface CreateTableConfig {
   name: string;
-  tickSize: number;
-  rounds: number;
-  feePercent: number;
-  voiceEnabled: boolean;
+  seats: number;
 }
+
+const SEAT_CHOICES = [2, 3, 4, 5, 6, 7, 8];
+const DEFAULT_SEATS = 5;
 
 interface CreateTableModalProps {
   onCreate: (config: CreateTableConfig) => Promise<void> | void;
-  defaultVoiceEnabled?: boolean;
   disabled?: boolean;
   disabledMessage?: string;
 }
 
-const initialFormState = (defaultVoiceEnabled: boolean) => ({
-  name: '',
-  tickSize: 1,
-  rounds: 3,
-  feePercent: 1,
-  voiceEnabled: defaultVoiceEnabled,
-});
+const initialFormState: CreateTableConfig = { name: '', seats: DEFAULT_SEATS };
 
 export default function CreateTableModal({
   onCreate,
-  defaultVoiceEnabled = true,
   disabled = false,
   disabledMessage,
 }: CreateTableModalProps) {
   const [open, setOpen] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [formState, setFormState] = useState(initialFormState(defaultVoiceEnabled));
+  const [formState, setFormState] = useState(initialFormState);
   const [formMessage, setFormMessage] = useState<string | null>(null);
 
   const dialogRef = useRef<HTMLDivElement>(null);
@@ -68,20 +62,6 @@ export default function CreateTableModal({
     }
   }, [open]);
 
-  useEffect(() => {
-    if (!open) return;
-
-    const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') {
-        event.preventDefault();
-        setOpen(false);
-      }
-    };
-
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [open]);
-
   const closeModal = () => {
     setOpen(false);
     setFormMessage(null);
@@ -91,34 +71,25 @@ export default function CreateTableModal({
     event.preventDefault();
 
     const cleaned: CreateTableConfig = {
-      name: sanitizeInput(formState.name.trim()) || 'Untitled table',
-      tickSize: Math.max(1, Number(formState.tickSize) || 1),
-      rounds: Math.max(1, Math.min(12, Number(formState.rounds) || 3)),
-      feePercent: Math.max(0, Math.min(15, Number(formState.feePercent) || 1)),
-      voiceEnabled: Boolean(formState.voiceEnabled),
+      name: sanitizeInput(formState.name.trim()) || 'New table',
+      seats: formState.seats,
     };
 
     try {
       setIsSubmitting(true);
       await onCreate(cleaned);
-      setFormMessage('Table created – shuffling deck!');
-      setFormState(initialFormState(defaultVoiceEnabled));
+      setFormMessage('Table created.');
+      setFormState(initialFormState);
       setTimeout(() => {
         closeModal();
         setIsSubmitting(false);
       }, 500);
     } catch (error) {
       console.error('Unable to create table', error);
-      setFormMessage('We could not create the table. Please try again.');
+      // The server says what is wrong (name too short, for one); pass it on.
+      setFormMessage(error instanceof Error ? error.message : 'We could not create the table. Please try again.');
       setIsSubmitting(false);
     }
-  };
-
-  const handleFieldChange = (field: keyof CreateTableConfig) => (value: string | boolean) => {
-    setFormState((prev) => ({
-      ...prev,
-      [field]: value,
-    }));
   };
 
   const handleOpen = () => {
@@ -133,7 +104,7 @@ export default function CreateTableModal({
     <div className="create-table">
       <button
         type="button"
-        className="button button--primary"
+        className="button button--neutral"
         onClick={handleOpen}
         disabled={disabled}
         aria-disabled={disabled}
@@ -167,7 +138,7 @@ export default function CreateTableModal({
               <div>
                 <h2 id="create-table-title" style={{ margin: 0 }}>Create a new table</h2>
                 <p className="page__subtitle" style={{ fontSize: '0.85rem' }}>
-                  Configure tick size, rounds, and house fee before launching your table.
+                  For playing with friends. They join from the lobby, and you can fill empty seats with bots.
                 </p>
               </div>
               <button
@@ -190,58 +161,21 @@ export default function CreateTableModal({
                   placeholder="Bull vs Bear showdown"
                   value={formState.name}
                   maxLength={40}
-                  onChange={(event) => handleFieldChange('name')(event.target.value)}
+                  onChange={(event) => setFormState((prev) => ({ ...prev, name: event.target.value }))}
+                  minLength={3}
                   required
                 />
               </label>
 
-              <div className="grid grid--two">
-                <label htmlFor="tick-size">
-                  Tick size
-                  <input
-                    id="tick-size"
-                    type="number"
-                    min={1}
-                    max={25}
-                    value={formState.tickSize}
-                    onChange={(event) => handleFieldChange('tickSize')(event.target.value)}
-                  />
-                </label>
-
-                <label htmlFor="round-count">
-                  Rounds
-                  <input
-                    id="round-count"
-                    type="number"
-                    min={1}
-                    max={12}
-                    value={formState.rounds}
-                    onChange={(event) => handleFieldChange('rounds')(event.target.value)}
-                  />
-                </label>
-              </div>
-
-              <label htmlFor="fee-percent">
-                House fee (%)
-                <input
-                  id="fee-percent"
-                  type="number"
-                  min={0}
-                  max={15}
-                  step={0.5}
-                  value={formState.feePercent}
-                  onChange={(event) => handleFieldChange('feePercent')(event.target.value)}
-                />
-              </label>
-
-              <label htmlFor="voice-enabled" style={{ alignItems: 'center', flexDirection: 'row' }}>
-                <input
-                  id="voice-enabled"
-                  type="checkbox"
-                  checked={formState.voiceEnabled}
-                  onChange={(event) => handleFieldChange('voiceEnabled')(event.target.checked)}
-                />
-                <span>Enable voice commentary for this table</span>
+              <label htmlFor="seat-count">
+                Seats, including yours
+                <select
+                  id="seat-count"
+                  value={formState.seats}
+                  onChange={(event) => setFormState((prev) => ({ ...prev, seats: Number(event.target.value) }))}
+                >
+                  {SEAT_CHOICES.map((n) => <option key={n} value={n}>{n}</option>)}
+                </select>
               </label>
 
               {formMessage && (
