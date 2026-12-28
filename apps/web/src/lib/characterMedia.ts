@@ -5,17 +5,13 @@
  * Aligns with #34 (Character = data), #35 (Avatar art), #49/#50/#51.
  */
 
-import { CHARACTER_VOICES } from '@trading-game/shared';
+import {
+  CHARACTER_VOICES,
+  TELL_EXPRESSIONS,
+  type TellExpression,
+} from '@trading-game/shared';
 
-export type TellExpression = 'neutral' | 'confident' | 'nervous' | 'gloating' | 'tilted';
-
-export const TELL_EXPRESSIONS: readonly TellExpression[] = [
-  'neutral',
-  'confident',
-  'nervous',
-  'gloating',
-  'tilted',
-] as const;
+export { TELL_EXPRESSIONS, type TellExpression };
 
 export interface CharacterExpressionMedia {
   still64: string;

@@ -26,6 +26,9 @@ export function sanitizeRoomForPlayer(room: RoomRecord, playerId: string | undef
     // quote mids and fills. It carries no per-player card info, so it is safe
     // to send to every client -- that visibility is the whole point.
     consensus: gs.consensus,
+    // Visible facial-expression tells (issues #29, #36): already filtered
+    // through each character's tell reliability (never raw composure or card).
+    playerExpressions: gs.playerExpressions,
     phaseEndsAt: gs.phaseEndsAt,
     updatedAt: gs.updatedAt,
     // Only show own card value, others get null

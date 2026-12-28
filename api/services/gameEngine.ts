@@ -12,8 +12,10 @@ import type {
   MatchedTrade,
   DeckValue,
   QuoteRequest,
+  TellExpression,
 } from '@trading-game/shared';
 import type { RoomPlayer, RoomRecord } from './roomService';
+import { evaluateRoomExpressions } from '../agents/composure';
 import { logger } from '../lib/logger';
 
 // ---------------------------------------------------------------------------
@@ -49,6 +51,12 @@ export interface RoomGameState {
    * only -- it leaks no per-player card info, so it is safe to send to clients.
    */
   consensus?: number;
+  /**
+   * Visible facial-expression tells per player ID (issues #29, #36). Derived
+   * server-side from private composure + per-character tell reliability; safe
+   * to send to clients because it intentionally masks/fakes state per persona.
+   */
+  playerExpressions?: Record<string, TellExpression>;
   /** Unix-ms timestamp when current phase timer expires. */
   phaseEndsAt: number;
   updatedAt: number;
@@ -224,6 +232,7 @@ export class GameEngine {
       // Seed the market belief at the no-information prior (issue #23) so the
       // readout starts sensible; quotes and prints drag it from here.
       consensus: neutralConsensus(room.players.length),
+      playerExpressions: Object.fromEntries(room.players.map((p) => [p.id, 'neutral' as TellExpression])),
       phaseEndsAt: now + blindConfig.durationMs,
       updatedAt: now,
       commitments,
@@ -280,6 +289,7 @@ export class GameEngine {
       revealedNonces,
       quotes: expireOpenQuotes(gs.quotes),
     };
+    updated.playerExpressions = evaluateRoomExpressions(room, updated);
 
     logger.info(
       { roomId: room.id, from: gs.phase, to: nextConfig.phase },
@@ -338,6 +348,9 @@ export class GameEngine {
       consensus,
       updatedAt: now,
     };
+    if (newTrades.length > 0) {
+      gameState.playerExpressions = evaluateRoomExpressions(room, gameState);
+    }
 
     return { gameState, newTrades };
   }
@@ -436,12 +449,14 @@ export class GameEngine {
     // total sits: drag consensus toward its mid (issue #23).
     const quoteMid = (bidPrice + askPrice) / 2;
 
-    return {
+    const updated: RoomGameState = {
       ...gs,
       quotes: (gs.quotes ?? []).map((q) => (q.id === quoteId ? updatedQuote : q)),
       consensus: ewma(gs.consensus, quoteMid),
       updatedAt: now,
     };
+    updated.playerExpressions = evaluateRoomExpressions(room, updated);
+    return updated;
   }
 
   /**
@@ -502,6 +517,7 @@ export class GameEngine {
       consensus: ewma(gs.consensus, price),
       updatedAt: now,
     };
+    gameState.playerExpressions = evaluateRoomExpressions(room, gameState);
 
     return { gameState, trade };
   }
@@ -571,6 +587,10 @@ export class GameEngine {
       shuffleSeed: gs.shuffleSeed,
       quotes: expireOpenQuotes(gs.quotes),
     };
+    finalGameState.playerExpressions = evaluateRoomExpressions(
+      { players: finalPlayers },
+      finalGameState,
+    );
 
     logger.info(
       { roomId: room.id, settlementTotal, trades: gs.matchedTrades.length },

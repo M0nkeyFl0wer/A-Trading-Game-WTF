@@ -93,7 +93,10 @@ export default function SeatAvatars() {
               >
                 <CharacterPortrait
                   character={player.character}
-                  expression={player.isWinner ? 'gloating' : isBotActive ? 'confident' : 'neutral'}
+                  expression={
+                    player.expression ??
+                    (player.isWinner ? 'gloating' : isBotActive ? 'confident' : 'neutral')
+                  }
                   size={48}
                   mode="2d"
                   speaking={isBotActive}

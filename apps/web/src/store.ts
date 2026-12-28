@@ -1,5 +1,5 @@
 import { create } from 'zustand';
-import type { Order, MatchedTrade, QuoteRequest, TradingPhase } from '@trading-game/shared';
+import type { Order, MatchedTrade, QuoteRequest, TellExpression, TradingPhase } from '@trading-game/shared';
 import type { CharacterType } from './lib/characterVisuals';
 import { voiceService } from './lib/elevenlabs';
 
@@ -22,6 +22,8 @@ export interface PlayerState {
   isWinner?: boolean;
   cardValue?: number;
   cardRevealed?: boolean;
+  /** Visible unreliable tell expression pushed from server composure model (#29, #36). */
+  expression?: TellExpression;
 }
 
 export type LastAction =

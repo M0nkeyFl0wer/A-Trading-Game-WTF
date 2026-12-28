@@ -181,7 +181,7 @@ export default function TradingFloor() {
           <div className="floor-seat__token">
             <CharacterPortrait
               character={player.character}
-              expression={player.isWinner ? 'gloating' : 'neutral'}
+              expression={player.expression ?? (player.isWinner ? 'gloating' : 'neutral')}
               size={44}
               mode="2d"
               alt={player.name}

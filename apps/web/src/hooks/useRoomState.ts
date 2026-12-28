@@ -213,6 +213,14 @@ export function useRoomState(roomId?: string) {
         }
       }
 
+      // Merge visible unreliable tell expressions from server composure model (#29, #36)
+      if (gs.playerExpressions && typeof gs.playerExpressions === 'object') {
+        const exprs = gs.playerExpressions as Record<string, PlayerState['expression']>;
+        playersToSet = playersToSet.map((p) =>
+          exprs[p.id] ? { ...p, expression: exprs[p.id] } : p,
+        );
+      }
+
       // Settlement data
       if (gs.settlementTotal != null || gs.pnl != null) {
         setSettlement(
