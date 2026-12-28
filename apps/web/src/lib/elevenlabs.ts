@@ -87,6 +87,9 @@ export class ElevenLabsService {
   private audioContext: AudioContext | null = null;
   private currentSource: AudioBufferSourceNode | null = null;
   private gainNode: GainNode | null = null;
+  private analyserNode: AnalyserNode | null = null;
+  private analyserData: Uint8Array<ArrayBuffer> | null = null;
+  private activeVoiceId: string | null = null;
   private readonly isBrowser: boolean;
   private readonly supportsAudioContext: boolean;
   private readonly supportsSpeechSynthesis: boolean;
@@ -199,10 +202,16 @@ export class ElevenLabsService {
     }
 
     if (!this.supportsAudioContext) {
-      await this.speakWithFallback(text);
+      this.activeVoiceId = voiceId;
+      try {
+        await this.speakWithFallback(text);
+      } finally {
+        this.activeVoiceId = null;
+      }
       return;
     }
 
+    this.activeVoiceId = voiceId;
     try {
       const audioData = await this.generateSpeech(text, voiceId, style);
       const audioContext = this.ensureAudioContext();
@@ -218,6 +227,8 @@ export class ElevenLabsService {
     } catch (error) {
       console.error('Error playing speech:', error);
       await this.speakWithFallback(text);
+    } finally {
+      this.activeVoiceId = null;
     }
   }
 
@@ -317,7 +328,35 @@ export class ElevenLabsService {
       this.currentSource.stop();
       this.currentSource = null;
       this.isPlaying = false;
+      this.activeVoiceId = null;
     }
+  }
+
+  /**
+   * Real-time speech amplitude in [0, 1] for 3D avatar lip-sync (issue #51).
+   * When `voiceId` is passed, returns 0 unless that voice is currently speaking.
+   */
+  getSpeechLevel(voiceId?: string): number {
+    if (!this.isPlaying) return 0;
+    if (voiceId && this.activeVoiceId && this.activeVoiceId !== voiceId) return 0;
+
+    if (this.analyserNode && this.analyserData) {
+      this.analyserNode.getByteTimeDomainData(this.analyserData);
+      let sumSq = 0;
+      for (let i = 0; i < this.analyserData.length; i += 1) {
+        const centered = (this.analyserData[i] - 128) / 128;
+        sumSq += centered * centered;
+      }
+      const rms = Math.sqrt(sumSq / this.analyserData.length);
+      return Math.min(1, rms * 3.2);
+    }
+
+    // Gentle synthetic speech cadence during browser speechSynthesis fallback
+    return 0.25 + 0.35 * Math.abs(Math.sin(Date.now() / 110));
+  }
+
+  getActiveVoiceId(): string | null {
+    return this.isPlaying ? this.activeVoiceId : null;
   }
 
   /**
@@ -385,7 +424,16 @@ export class ElevenLabsService {
     if (!this.gainNode) {
       this.gainNode = audioContext.createGain();
       this.gainNode.gain.value = this.masterVolume;
-      this.gainNode.connect(audioContext.destination);
+      if (typeof audioContext.createAnalyser === 'function') {
+        this.analyserNode = audioContext.createAnalyser();
+        this.analyserNode.fftSize = 256;
+        this.analyserNode.smoothingTimeConstant = 0.65;
+        this.analyserData = new Uint8Array(new ArrayBuffer(this.analyserNode.fftSize));
+        this.gainNode.connect(this.analyserNode);
+        this.analyserNode.connect(audioContext.destination);
+      } else {
+        this.gainNode.connect(audioContext.destination);
+      }
     }
     return this.gainNode;
   }
@@ -408,8 +456,15 @@ export class ElevenLabsService {
     if (this.supportsSpeechSynthesis) {
       await new Promise<void>((resolve) => {
         const utterance = new SpeechSynthesisUtterance(text);
-        utterance.onend = () => resolve();
-        utterance.onerror = () => resolve();
+        this.isPlaying = true;
+        utterance.onend = () => {
+          this.isPlaying = false;
+          resolve();
+        };
+        utterance.onerror = () => {
+          this.isPlaying = false;
+          resolve();
+        };
         window.speechSynthesis.speak(utterance);
       });
       return;

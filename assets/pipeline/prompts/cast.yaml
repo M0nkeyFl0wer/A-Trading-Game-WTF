@@ -1,0 +1,69 @@
+# Cast Visual Bible & Pipeline Prompt Config (Track 1 Blender + Track 2 ComfyUI)
+version: 1
+expressions:
+  - neutral
+  - confident
+  - nervous
+  - gloating
+  - tilted
+
+characters:
+  dealer:
+    key: DEALER
+    name: The Dealer
+    accent: "#6366f1"
+    tellScale: 0.75
+    silhouette: "Tailored black vest/jacket, crisp white collar, indigo bowtie, sleek slicked charcoal hair"
+    skin: "#e3b396"
+    hair: "#1e293b"
+    outfit: "#111827"
+    secondary: "#f8fafc"
+    comfyPrompt: "stylized editorial 3D bust portrait of a poised casino market-maker dealer in a black suit and indigo bowtie, dark slate studio backdrop, subtle indigo rim light"
+
+  bull:
+    key: BULL
+    name: Bull Runner
+    accent: "#22c55e"
+    tellScale: 1.15
+    silhouette: "Broad athletic shoulders, emerald-accent trading jacket, gold/emerald power tie, dynamic upward-swept auburn hair"
+    skin: "#dda37e"
+    hair: "#5c2d16"
+    outfit: "#14532d"
+    secondary: "#f8fafc"
+    comfyPrompt: "stylized editorial 3D bust portrait of an energetic momentum trader with swept auburn hair and emerald jacket, dark slate studio backdrop, emerald rim light"
+
+  bear:
+    key: BEAR
+    name: Bear Necessities
+    accent: "#ef4444"
+    tellScale: 0.90
+    silhouette: "Angular face, bold dark-rimmed analyst glasses, neat trim beard, dark charcoal blazer over crimson turtleneck, salt-and-pepper hair"
+    skin: "#ebd0be"
+    hair: "#475569"
+    outfit: "#1f2937"
+    secondary: "#991b1b"
+    comfyPrompt: "stylized editorial 3D bust portrait of a skeptical contrarian analyst with dark-rimmed glasses, trim beard, charcoal blazer and crimson turtleneck, crimson rim light"
+
+  whale:
+    key: WHALE
+    name: The Whale
+    accent: "#06b6d4"
+    tellScale: 0.65
+    silhouette: "Imposing broad jawline, silver-white swept hair, sleek tinted dark sunglasses, deep navy double-breasted suit, cyan silk tie"
+    skin: "#d8ad90"
+    hair: "#cbd5e1"
+    outfit: "#0f172a"
+    secondary: "#e2e8f0"
+    comfyPrompt: "stylized editorial 3D bust portrait of an institutional heavyweight trader with silver swept hair, dark tinted sunglasses, navy suit and cyan tie, cool cyan rim light"
+
+  rookie:
+    key: ROOKIE
+    name: Fresh Trader
+    accent: "#f59e0b"
+    tellScale: 1.30
+    silhouette: "Youthful rounder face, oversized expressive eyes, tousled chestnut hair, amber zip hoodie over dark tee, studio headphones around neck"
+    skin: "#f0c6ab"
+    hair: "#6b3e26"
+    outfit: "#b45309"
+    secondary: "#1e293b"
+    comfyPrompt: "stylized editorial 3D bust portrait of an enthusiastic young rookie trader with tousled chestnut hair, amber hoodie, and headphones around neck, warm amber rim light"

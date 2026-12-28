@@ -14,9 +14,12 @@
  *                                      sidebar layout. One flag, not two: the
  *                                      quote panel has no home in the old layout,
  *                                      so the two ship together.
+ *   VITE_ENABLE_AVATAR_3D=false     -> force 2D .webp character portraits everywhere
+ *                                      instead of lazy-loading WebGL 3D busts.
  */
 const on = (v: unknown): boolean => v === 'true';
 
 export const WALLET_ENABLED = on(import.meta.env.VITE_ENABLE_WALLET);
 export const CREDITS_ENABLED = on(import.meta.env.VITE_ENABLE_CREDITS);
 export const TRADING_FLOOR_ENABLED = on(import.meta.env.VITE_ENABLE_TRADING_FLOOR);
+export const AVATAR_3D_ENABLED = import.meta.env.VITE_ENABLE_AVATAR_3D !== 'false';

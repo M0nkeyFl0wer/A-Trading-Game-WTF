@@ -65,3 +65,6 @@ packages/shared/src/*.d.ts
 packages/shared/src/*.d.ts.map
 # ...but the bot sandbox worker is hand-written JS and must stay tracked
 !packages/bot/src/sandbox/bot-worker.js
+
+# Character asset pipeline raw intermediates (live on seshat or local scratch)
+assets/raw/

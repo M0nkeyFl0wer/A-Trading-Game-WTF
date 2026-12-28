@@ -1,13 +1,6 @@
 import type { CharacterType } from '../lib/characterVisuals';
 import { CHARACTER_PERSONALITIES } from '../lib/elevenlabs';
-
-const CHARACTER_EMOJI: Record<string, string> = {
-  DEALER: '🎰',
-  BULL: '🐂',
-  BEAR: '🐻',
-  WHALE: '🐋',
-  ROOKIE: '👶',
-};
+import CharacterPortrait from './CharacterPortrait';
 
 const characters: CharacterType[] = ['DEALER', 'BULL', 'BEAR', 'WHALE', 'ROOKIE'];
 
@@ -34,9 +27,13 @@ export default function CharacterStrip({
             className={`character-chip${isSelected ? ' character-chip--selected' : ''}`}
             onClick={() => onCharacterSelect(char)}
           >
-            <span className="character-chip__emoji" aria-hidden="true">
-              {CHARACTER_EMOJI[char] ?? '🎭'}
-            </span>
+            <CharacterPortrait
+              character={char}
+              expression={isSelected ? 'confident' : 'neutral'}
+              size={isSelected ? 72 : 52}
+              mode={isSelected ? 'auto' : '2d'}
+              alt={personality.name}
+            />
             <span className="character-chip__name">
               {personality.name}
             </span>

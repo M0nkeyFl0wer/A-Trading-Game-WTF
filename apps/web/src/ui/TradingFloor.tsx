@@ -1,16 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { estimateFairValue } from '@trading-game/shared';
 import { useGameStore } from '../store';
-import type { PlayerState } from '../store';
 import { useAuth } from '../contexts/AuthContext';
-
-const characterEmoji: Record<PlayerState['character'], string> = {
-  DEALER: '\u{1F3B0}',
-  BULL: '\u{1F402}',
-  BEAR: '\u{1F43B}',
-  WHALE: '\u{1F40B}',
-  ROOKIE: '\u{1F476}',
-};
+import CharacterPortrait from './CharacterPortrait';
 
 const PHASES = ['blind', 'flop', 'turn'] as const;
 
@@ -173,14 +165,27 @@ export default function TradingFloor() {
       </div>
 
       <div className="floor__dealer">
-        <div className="floor__dealer-chip">D</div>
+        <CharacterPortrait
+          character="DEALER"
+          expression={tradingPhase === 'finished' ? 'gloating' : 'neutral'}
+          size={64}
+          mode="auto"
+          speaking={commentary[0]?.character === 'DEALER'}
+          className="floor__dealer-avatar"
+        />
         <div className="floor__dealer-say">&ldquo;{dealerLine}&rdquo;</div>
       </div>
 
       {seats.map(({ player, left, top }) => (
         <div key={player.id} className="floor-seat" style={{ left: `${left}%`, top: `${top}%` }}>
-          <div className="floor-seat__token" aria-hidden="true">
-            {characterEmoji[player.character] ?? '?'}
+          <div className="floor-seat__token">
+            <CharacterPortrait
+              character={player.character}
+              expression={player.isWinner ? 'gloating' : 'neutral'}
+              size={44}
+              mode="2d"
+              alt={player.name}
+            />
           </div>
           <div className="floor-seat__name">{player.name}</div>
           <div className="floor-seat__meta">stack {Math.round(player.balance)}</div>

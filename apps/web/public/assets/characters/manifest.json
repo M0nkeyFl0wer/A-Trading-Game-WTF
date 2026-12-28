@@ -1,0 +1,682 @@
+{
+  "version": 1,
+  "expressions": [
+    "neutral",
+    "confident",
+    "nervous",
+    "gloating",
+    "tilted"
+  ],
+  "characters": {
+    "bear": {
+      "id": "bear",
+      "model3d": {
+        "file": "bear/bust.glb",
+        "bytes": 572928,
+        "sha256": "a7d4c4396b91940ab57a6ce292560e0e9129fbbc73afc6387852070367a04f23",
+        "triangles": 7968,
+        "morphTargets": [
+          "confident",
+          "gloating",
+          "mouthOpen",
+          "nervous",
+          "tilted"
+        ],
+        "dracoCompressed": false
+      },
+      "expressions": {
+        "neutral": {
+          "still64": {
+            "file": "bear/neutral-64.webp",
+            "width": 64,
+            "height": 64,
+            "bytes": 872,
+            "sha256": "795aa9a7999e8b87a22767861fd1a0410acc3e7ed8623b22f2681deb90ba62d0"
+          },
+          "still256": {
+            "file": "bear/neutral-256.webp",
+            "width": 256,
+            "height": 256,
+            "bytes": 5052,
+            "sha256": "7f730defa94038f0bd8e6d82b7c83858fa8e44fe40694041d0e3fdf5da3ea8e5"
+          },
+          "still512": {
+            "file": "bear/neutral-512.webp",
+            "width": 512,
+            "height": 512,
+            "bytes": 15194,
+            "sha256": "8fd759f9978dcae9ff6dd520a3fb7ffd0693f8273ffc48cc6178bfd7d6b688bf"
+          }
+        },
+        "confident": {
+          "still64": {
+            "file": "bear/confident-64.webp",
+            "width": 64,
+            "height": 64,
+            "bytes": 886,
+            "sha256": "c3304444dc1e68a29e1cbc9dd2e54ca152a02aad6fc1a801fc464e8fc628c978"
+          },
+          "still256": {
+            "file": "bear/confident-256.webp",
+            "width": 256,
+            "height": 256,
+            "bytes": 5268,
+            "sha256": "b9aa836cac6317fe6f349aee7f4356877da8c5153718185defc239dc39922ab5"
+          },
+          "still512": {
+            "file": "bear/confident-512.webp",
+            "width": 512,
+            "height": 512,
+            "bytes": 15198,
+            "sha256": "60485dab3e49e74568d154104ccdad5cae4dc80a3cd275483db98a9b44492907"
+          }
+        },
+        "nervous": {
+          "still64": {
+            "file": "bear/nervous-64.webp",
+            "width": 64,
+            "height": 64,
+            "bytes": 850,
+            "sha256": "99feea0078cc970e2875d591b9e4c48a590677855ce70dac17fe292f03d5fafd"
+          },
+          "still256": {
+            "file": "bear/nervous-256.webp",
+            "width": 256,
+            "height": 256,
+            "bytes": 5126,
+            "sha256": "b01155a6a0560a59aca8ac69285c7e3fb58e7d6df125032e9766191f6205a9f0"
+          },
+          "still512": {
+            "file": "bear/nervous-512.webp",
+            "width": 512,
+            "height": 512,
+            "bytes": 14782,
+            "sha256": "6d30879b19600ed8ed45f01a031ce09c0526943ff1841216c99d3d28b51f0c6f"
+          }
+        },
+        "gloating": {
+          "still64": {
+            "file": "bear/gloating-64.webp",
+            "width": 64,
+            "height": 64,
+            "bytes": 902,
+            "sha256": "ef43d4a2d0d4b66205885da8845f8a99b4e9e2b7be841350ebda9a9faf70874c"
+          },
+          "still256": {
+            "file": "bear/gloating-256.webp",
+            "width": 256,
+            "height": 256,
+            "bytes": 5308,
+            "sha256": "343cedc1b0381c97c2cfab1f2b820dd54e9cd7ef4e355af17214629bc87d64d5"
+          },
+          "still512": {
+            "file": "bear/gloating-512.webp",
+            "width": 512,
+            "height": 512,
+            "bytes": 15804,
+            "sha256": "58812e29784bfc91bfac7f6882b86d691bae0bfb83168089fb4d0e0a2b6a7f7f"
+          }
+        },
+        "tilted": {
+          "still64": {
+            "file": "bear/tilted-64.webp",
+            "width": 64,
+            "height": 64,
+            "bytes": 850,
+            "sha256": "8a34cccc0a1ae493705a6ca5b557ba25f2c7c7278401e0487e9cb72afdfa64b0"
+          },
+          "still256": {
+            "file": "bear/tilted-256.webp",
+            "width": 256,
+            "height": 256,
+            "bytes": 5074,
+            "sha256": "c35fd4c36afe1642201dfd0cfc581e184446a101c48bd793c978cd94aa70e737"
+          },
+          "still512": {
+            "file": "bear/tilted-512.webp",
+            "width": 512,
+            "height": 512,
+            "bytes": 14866,
+            "sha256": "4ccd951d4681a7acce9a9fc465be98c8ee073a9c0557e4692327174e1e7e3ec1"
+          }
+        }
+      }
+    },
+    "bull": {
+      "id": "bull",
+      "model3d": {
+        "file": "bull/bust.glb",
+        "bytes": 479728,
+        "sha256": "5d4cf2c4ea34dd4a8d9f8463dff5782f4dcf925f25b93a62186d940788ed4d68",
+        "triangles": 6752,
+        "morphTargets": [
+          "confident",
+          "gloating",
+          "mouthOpen",
+          "nervous",
+          "tilted"
+        ],
+        "dracoCompressed": false
+      },
+      "expressions": {
+        "neutral": {
+          "still64": {
+            "file": "bull/neutral-64.webp",
+            "width": 64,
+            "height": 64,
+            "bytes": 928,
+            "sha256": "340b2030d6196ebaa2cef601744070ba78eaada08a88fde0a94d1a7c2be90a85"
+          },
+          "still256": {
+            "file": "bull/neutral-256.webp",
+            "width": 256,
+            "height": 256,
+            "bytes": 4802,
+            "sha256": "4e4998c5f63e997c96388c32c9d9b6f8f927c3026511d533ddd908ef4817f70a"
+          },
+          "still512": {
+            "file": "bull/neutral-512.webp",
+            "width": 512,
+            "height": 512,
+            "bytes": 15760,
+            "sha256": "f25dde0e15e8196f99423f8412e73fefe0c234d4df4ea357d05d82c405b9281c"
+          }
+        },
+        "confident": {
+          "still64": {
+            "file": "bull/confident-64.webp",
+            "width": 64,
+            "height": 64,
+            "bytes": 918,
+            "sha256": "a172c4446d4d9d9c8044e145eaf398f3bf24010dea7ab883b955ddacc7bceeda"
+          },
+          "still256": {
+            "file": "bull/confident-256.webp",
+            "width": 256,
+            "height": 256,
+            "bytes": 4824,
+            "sha256": "5c0f9760ce8cf6c4b0968df56eb944fd37df353ebd57a0a367f0397c73bf681e"
+          },
+          "still512": {
+            "file": "bull/confident-512.webp",
+            "width": 512,
+            "height": 512,
+            "bytes": 15750,
+            "sha256": "932d4c1e7962c3d13546ceba610db12b9b48019e83bbcd82cb8eb05ed4078a10"
+          }
+        },
+        "nervous": {
+          "still64": {
+            "file": "bull/nervous-64.webp",
+            "width": 64,
+            "height": 64,
+            "bytes": 904,
+            "sha256": "636d003cd8edb0940bda0a08bc2e4aa8304e6a80bbfe885cc83874addfa93ae2"
+          },
+          "still256": {
+            "file": "bull/nervous-256.webp",
+            "width": 256,
+            "height": 256,
+            "bytes": 4824,
+            "sha256": "f3a40b1b53a35b1d9a0444c96b0eef48e4f974cfe8fc6060d866fe456248053b"
+          },
+          "still512": {
+            "file": "bull/nervous-512.webp",
+            "width": 512,
+            "height": 512,
+            "bytes": 15794,
+            "sha256": "ecadbb1af6866070e375bd9ad7a33b4d3db041ce977481b62710eb3bc7684fd6"
+          }
+        },
+        "gloating": {
+          "still64": {
+            "file": "bull/gloating-64.webp",
+            "width": 64,
+            "height": 64,
+            "bytes": 936,
+            "sha256": "c8ffab6db05d7618568d239b1b9b02c0a18e0eb50a50f0979bdfb5704a2c70a8"
+          },
+          "still256": {
+            "file": "bull/gloating-256.webp",
+            "width": 256,
+            "height": 256,
+            "bytes": 4876,
+            "sha256": "ee8e74fcce51f5e9fab98c0267b177a7ddd893fe802d80b74401d1b278c5106b"
+          },
+          "still512": {
+            "file": "bull/gloating-512.webp",
+            "width": 512,
+            "height": 512,
+            "bytes": 16274,
+            "sha256": "e876e20aa0bb0c39a4def61f2e8ce6fc978fff653ebf7935dd539cc59973aa08"
+          }
+        },
+        "tilted": {
+          "still64": {
+            "file": "bull/tilted-64.webp",
+            "width": 64,
+            "height": 64,
+            "bytes": 886,
+            "sha256": "a5f0d3acce2964d77be7b81ce5affa122403f11f384b262fe890d2def10276f8"
+          },
+          "still256": {
+            "file": "bull/tilted-256.webp",
+            "width": 256,
+            "height": 256,
+            "bytes": 4860,
+            "sha256": "7b492657d4b38b945193a5aff05a2c3322eca924a42973926fce34bfe7485103"
+          },
+          "still512": {
+            "file": "bull/tilted-512.webp",
+            "width": 512,
+            "height": 512,
+            "bytes": 15704,
+            "sha256": "baf7e519c8e34c3f065234be657b3da86779513823cedec023712dd5fb6a308f"
+          }
+        }
+      }
+    },
+    "dealer": {
+      "id": "dealer",
+      "model3d": {
+        "file": "dealer/bust.glb",
+        "bytes": 508596,
+        "sha256": "5c80b17088d3f439c504272313dab3c0c0f529e08168c0d2759a5f0e85f196a9",
+        "triangles": 7256,
+        "morphTargets": [
+          "confident",
+          "gloating",
+          "mouthOpen",
+          "nervous",
+          "tilted"
+        ],
+        "dracoCompressed": false
+      },
+      "expressions": {
+        "neutral": {
+          "still64": {
+            "file": "dealer/neutral-64.webp",
+            "width": 64,
+            "height": 64,
+            "bytes": 838,
+            "sha256": "d2a85ddac6e13fa2c3ed99e8ed4d5b7942e6bf01ae7e063ede1201871b2c6c89"
+          },
+          "still256": {
+            "file": "dealer/neutral-256.webp",
+            "width": 256,
+            "height": 256,
+            "bytes": 4398,
+            "sha256": "48e81622a2004b86717b5b2ddef1ab41a60660134631cfa8880b9967a320e2f3"
+          },
+          "still512": {
+            "file": "dealer/neutral-512.webp",
+            "width": 512,
+            "height": 512,
+            "bytes": 14688,
+            "sha256": "8cb9c6b3bbb9d1df212046560b99ced8e616f8dc94e418864f9bd7baeed3f360"
+          }
+        },
+        "confident": {
+          "still64": {
+            "file": "dealer/confident-64.webp",
+            "width": 64,
+            "height": 64,
+            "bytes": 830,
+            "sha256": "ce0d624716a7a1a135d7bd9ca77fcaa47907b60bb81f8916e22bd210e0357bff"
+          },
+          "still256": {
+            "file": "dealer/confident-256.webp",
+            "width": 256,
+            "height": 256,
+            "bytes": 4442,
+            "sha256": "9b81398f714429bb9d6437c26d0c8cfa763ab0d8fec6c454b78e4bd78344d0df"
+          },
+          "still512": {
+            "file": "dealer/confident-512.webp",
+            "width": 512,
+            "height": 512,
+            "bytes": 14464,
+            "sha256": "aee22982532a7137dc5955d3e7973b580373b2be14043169f17219e91e99d715"
+          }
+        },
+        "nervous": {
+          "still64": {
+            "file": "dealer/nervous-64.webp",
+            "width": 64,
+            "height": 64,
+            "bytes": 824,
+            "sha256": "4cadb8e7c158662fb7b5711f407f9906a88c2eab997c730964efae888ac94f92"
+          },
+          "still256": {
+            "file": "dealer/nervous-256.webp",
+            "width": 256,
+            "height": 256,
+            "bytes": 4494,
+            "sha256": "a13fa326bacded3a24284dfb9146a6af7b43280df1862a37437bb235afdcb90e"
+          },
+          "still512": {
+            "file": "dealer/nervous-512.webp",
+            "width": 512,
+            "height": 512,
+            "bytes": 14176,
+            "sha256": "83c31c56a7479fd47f6db6a58e99f44a4480906f2b0af6bf750b056d0157b718"
+          }
+        },
+        "gloating": {
+          "still64": {
+            "file": "dealer/gloating-64.webp",
+            "width": 64,
+            "height": 64,
+            "bytes": 844,
+            "sha256": "b33244c864bc495d117cb3440e5cdb8e17ccb79ef69a2ac77bcf09e8fd80c534"
+          },
+          "still256": {
+            "file": "dealer/gloating-256.webp",
+            "width": 256,
+            "height": 256,
+            "bytes": 4426,
+            "sha256": "ec948c323eb18044ba07f99627acdecf8bc8a4624e59383515bbc7869b50224b"
+          },
+          "still512": {
+            "file": "dealer/gloating-512.webp",
+            "width": 512,
+            "height": 512,
+            "bytes": 14704,
+            "sha256": "ddca557b4f2cb6a69c7466cc8293b1929f976bf4e12b800114fa421a448f3641"
+          }
+        },
+        "tilted": {
+          "still64": {
+            "file": "dealer/tilted-64.webp",
+            "width": 64,
+            "height": 64,
+            "bytes": 838,
+            "sha256": "fcc4d0838c5ecf69fd012c9b260012a02e77d4fbd2107cdcb518122d2727730c"
+          },
+          "still256": {
+            "file": "dealer/tilted-256.webp",
+            "width": 256,
+            "height": 256,
+            "bytes": 4496,
+            "sha256": "3af573b1aac5f3628e716b2e29e188a2f5f8a58f4cf81fbd285a73f6ad79f4fc"
+          },
+          "still512": {
+            "file": "dealer/tilted-512.webp",
+            "width": 512,
+            "height": 512,
+            "bytes": 14598,
+            "sha256": "0d10ab19c7ab83bfd9382a3b8769e2455c6fc31fdda44c0132dfac27bf23307d"
+          }
+        }
+      }
+    },
+    "rookie": {
+      "id": "rookie",
+      "model3d": {
+        "file": "rookie/bust.glb",
+        "bytes": 594924,
+        "sha256": "1944255cc876731dfd36291a0d8211259dda85a46752ac29e191faba467ffaed",
+        "triangles": 8460,
+        "morphTargets": [
+          "confident",
+          "gloating",
+          "mouthOpen",
+          "nervous",
+          "tilted"
+        ],
+        "dracoCompressed": false
+      },
+      "expressions": {
+        "neutral": {
+          "still64": {
+            "file": "rookie/neutral-64.webp",
+            "width": 64,
+            "height": 64,
+            "bytes": 1062,
+            "sha256": "0d7304ff74a876e12b5ae57332836d78fb9f91e191cc104c98c9b0ea4c7adc1a"
+          },
+          "still256": {
+            "file": "rookie/neutral-256.webp",
+            "width": 256,
+            "height": 256,
+            "bytes": 5476,
+            "sha256": "4f177736c98ed9cf5e05fa94d43c804dee072d36ce3b7e7d5a3be5c611ff05dd"
+          },
+          "still512": {
+            "file": "rookie/neutral-512.webp",
+            "width": 512,
+            "height": 512,
+            "bytes": 16728,
+            "sha256": "208a492748a9ad5fedb5e8e34efa08b41891f82a522c2c7b85c63a43e2bf9d4c"
+          }
+        },
+        "confident": {
+          "still64": {
+            "file": "rookie/confident-64.webp",
+            "width": 64,
+            "height": 64,
+            "bytes": 1056,
+            "sha256": "a18276d97a75f7bdc54444c404f8e4871d5f2f925cb8c59daf2c7b26081413e2"
+          },
+          "still256": {
+            "file": "rookie/confident-256.webp",
+            "width": 256,
+            "height": 256,
+            "bytes": 5532,
+            "sha256": "ace02d4f70286931404bf8178e87682a0bf1b5e7597fdda8adfc829e33744ee0"
+          },
+          "still512": {
+            "file": "rookie/confident-512.webp",
+            "width": 512,
+            "height": 512,
+            "bytes": 17270,
+            "sha256": "546c5820a066405685d78a9865b6131e8c927dd8112d8a6c7f7674dba94a89bd"
+          }
+        },
+        "nervous": {
+          "still64": {
+            "file": "rookie/nervous-64.webp",
+            "width": 64,
+            "height": 64,
+            "bytes": 1008,
+            "sha256": "546d94d63b6b5e7b8be6c4c38fc94a955c97326f655ff471232009e01a1b1d58"
+          },
+          "still256": {
+            "file": "rookie/nervous-256.webp",
+            "width": 256,
+            "height": 256,
+            "bytes": 5488,
+            "sha256": "9e2586ed2718879fe57930f215247fb3f61b8035378baa2f7b93488e50c4d06e"
+          },
+          "still512": {
+            "file": "rookie/nervous-512.webp",
+            "width": 512,
+            "height": 512,
+            "bytes": 16378,
+            "sha256": "dbfae6d362039e25a68669559478aef4e01bc6bfe514b64b7b6fa98d8810cf39"
+          }
+        },
+        "gloating": {
+          "still64": {
+            "file": "rookie/gloating-64.webp",
+            "width": 64,
+            "height": 64,
+            "bytes": 1052,
+            "sha256": "e7777b1058092457d3a6fea7f104fbe2a3a5dfca9c313d055710ecbacbb709c6"
+          },
+          "still256": {
+            "file": "rookie/gloating-256.webp",
+            "width": 256,
+            "height": 256,
+            "bytes": 5642,
+            "sha256": "be8ed6fda715139b58b22341d70ccb19493dc557e87cc93eb3804f86240a1e64"
+          },
+          "still512": {
+            "file": "rookie/gloating-512.webp",
+            "width": 512,
+            "height": 512,
+            "bytes": 17500,
+            "sha256": "17f6b06b289f2fc99bc80417eb895209d15e1120c9a374f6f4f8bdabcc4c6fb8"
+          }
+        },
+        "tilted": {
+          "still64": {
+            "file": "rookie/tilted-64.webp",
+            "width": 64,
+            "height": 64,
+            "bytes": 1026,
+            "sha256": "d9cd1f5828fd27932795a06536400508a557a5df6f659a16125ced176141098c"
+          },
+          "still256": {
+            "file": "rookie/tilted-256.webp",
+            "width": 256,
+            "height": 256,
+            "bytes": 5684,
+            "sha256": "5d907dff2921da8e1f89b0076923b3911d8a8712a4aec16b4549a5c17ce6d9d1"
+          },
+          "still512": {
+            "file": "rookie/tilted-512.webp",
+            "width": 512,
+            "height": 512,
+            "bytes": 17050,
+            "sha256": "45509ac4f8791e4811666dee62d56734cceb2b57bc5fdc4eb58e5fe128dc1ed5"
+          }
+        }
+      }
+    },
+    "whale": {
+      "id": "whale",
+      "model3d": {
+        "file": "whale/bust.glb",
+        "bytes": 585928,
+        "sha256": "dc1121eb7868a8f2585e8d8bc390221fcdcc14d6d338c47c4061dd27862a4e0c",
+        "triangles": 8120,
+        "morphTargets": [
+          "confident",
+          "gloating",
+          "mouthOpen",
+          "nervous",
+          "tilted"
+        ],
+        "dracoCompressed": false
+      },
+      "expressions": {
+        "neutral": {
+          "still64": {
+            "file": "whale/neutral-64.webp",
+            "width": 64,
+            "height": 64,
+            "bytes": 1024,
+            "sha256": "1e03ce0fabe5e98a3c5959dc309c1ef3c8e669911ce4f7f9fcb85dd4613ca656"
+          },
+          "still256": {
+            "file": "whale/neutral-256.webp",
+            "width": 256,
+            "height": 256,
+            "bytes": 5094,
+            "sha256": "9cb820d3bf6cc707dd0331dcdf675d180b2f7676c9df4f4cdd3c9da50a58b1a9"
+          },
+          "still512": {
+            "file": "whale/neutral-512.webp",
+            "width": 512,
+            "height": 512,
+            "bytes": 17098,
+            "sha256": "11ef1cfda3d2712b721fcbcba4fb298c13904302e1f8623184989215f443cf30"
+          }
+        },
+        "confident": {
+          "still64": {
+            "file": "whale/confident-64.webp",
+            "width": 64,
+            "height": 64,
+            "bytes": 1028,
+            "sha256": "46256fd736f7918ed4d8442b9fcc59c030ec24a66641b7c4b7eff609daced09e"
+          },
+          "still256": {
+            "file": "whale/confident-256.webp",
+            "width": 256,
+            "height": 256,
+            "bytes": 5146,
+            "sha256": "d1441273ca72fa38d286159d9d0634f12d6308c4f429264113832aa91eabf6b4"
+          },
+          "still512": {
+            "file": "whale/confident-512.webp",
+            "width": 512,
+            "height": 512,
+            "bytes": 17178,
+            "sha256": "b6e7eeb23fd0a19d2884ec7a0ca10e888786a179ae2e6cbe35b0076587333b42"
+          }
+        },
+        "nervous": {
+          "still64": {
+            "file": "whale/nervous-64.webp",
+            "width": 64,
+            "height": 64,
+            "bytes": 986,
+            "sha256": "ecde6f59e050bde7cdcc8242e817b3d549aa16858a700216c8ba89ed603ca0e9"
+          },
+          "still256": {
+            "file": "whale/nervous-256.webp",
+            "width": 256,
+            "height": 256,
+            "bytes": 5088,
+            "sha256": "662c0f3972deffd7f6c7add697c009aabfd56a4a8740d8ba686d1092e677c4b3"
+          },
+          "still512": {
+            "file": "whale/nervous-512.webp",
+            "width": 512,
+            "height": 512,
+            "bytes": 16976,
+            "sha256": "fc27e2cb111824f1ebb2ddccdccb281a80809eda29efb59cccfc00f7781ce752"
+          }
+        },
+        "gloating": {
+          "still64": {
+            "file": "whale/gloating-64.webp",
+            "width": 64,
+            "height": 64,
+            "bytes": 1034,
+            "sha256": "c052a7df505851c1b4e1ee9e35027db528f954b3a31e3066025f03a0f00a6aca"
+          },
+          "still256": {
+            "file": "whale/gloating-256.webp",
+            "width": 256,
+            "height": 256,
+            "bytes": 5248,
+            "sha256": "6f8109f57a7b510dffb20748709cf7fdabef87ef3d1cbc4d1d43298aaa05dfc6"
+          },
+          "still512": {
+            "file": "whale/gloating-512.webp",
+            "width": 512,
+            "height": 512,
+            "bytes": 17474,
+            "sha256": "6f81760f2c2bedc525be8d7df04770cf3d888d5b6875520ff362acd6c4174061"
+          }
+        },
+        "tilted": {
+          "still64": {
+            "file": "whale/tilted-64.webp",
+            "width": 64,
+            "height": 64,
+            "bytes": 1010,
+            "sha256": "c03965992ede935cc9d1274fa924b284b5242ac10bc965d32eac9e2c64c6d9bc"
+          },
+          "still256": {
+            "file": "whale/tilted-256.webp",
+            "width": 256,
+            "height": 256,
+            "bytes": 5110,
+            "sha256": "f4976cd093cbf0b26b045c14f4fd49feab2da78a2af45d073b21703c9cd5ac26"
+          },
+          "still512": {
+            "file": "whale/tilted-512.webp",
+            "width": 512,
+            "height": 512,
+            "bytes": 16780,
+            "sha256": "be9a5affe16c48f0c2af3bf2668d5049d55a4172961e39efcb0121474fc50f55"
+          }
+        }
+      }
+    }
+  }
+}

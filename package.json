@@ -8,7 +8,12 @@
   },
   "scripts": {
     "test": "pnpm -r test",
-    "dev:api": "pnpm --filter api dev"
+    "dev:api": "pnpm --filter api dev",
+    "assets:template": "blender --background --python assets/pipeline/blender/build_base_bust.py -- --out assets/pipeline/blender/base_bust_template.blend && blender --background assets/pipeline/blender/base_bust_template.blend --python assets/pipeline/blender/export_bust.py -- --id template --out-dir assets/raw && node scripts/assets/pack-assets.mjs --id template",
+    "assets:cast": "blender --background --python assets/pipeline/blender/build_cast.py && for c in dealer bull bear whale rookie; do blender --background assets/pipeline/blender/characters/$c.blend --python assets/pipeline/blender/export_bust.py -- --id $c --out-dir assets/raw --samples 24; done && node scripts/assets/pack-assets.mjs",
+    "assets:pack": "node scripts/assets/pack-assets.mjs",
+    "assets:verify": "node scripts/assets/pack-assets.mjs --verify",
+    "assets:test": "node --test scripts/assets/pipeline.test.mjs"
   },
   "devDependencies": {
     "@playwright/test": "^1.55.1",

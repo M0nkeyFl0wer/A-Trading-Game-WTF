@@ -1,21 +1,13 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useGameStore } from '../store';
-import type { PlayerState } from '../store';
 import { useAuth } from '../contexts/AuthContext';
+import CharacterPortrait from './CharacterPortrait';
 
 const balanceFormatter = new Intl.NumberFormat('en-US', {
   style: 'currency',
   currency: 'USD',
   maximumFractionDigits: 0,
 });
-
-const characterEmoji: Record<PlayerState['character'], string> = {
-  DEALER: '🎰',
-  BULL: '🐂',
-  BEAR: '🐻',
-  WHALE: '🐋',
-  ROOKIE: '👶',
-};
 
 export default function SeatAvatars() {
   const players = useGameStore(state => state.players);
@@ -53,13 +45,7 @@ export default function SeatAvatars() {
     prevOrderCountRef.current = orders.length;
   }, [orders, players]);
 
-  const seats = useMemo(
-    () => players.map(player => ({
-      ...player,
-      emoji: characterEmoji[player.character],
-    })),
-    [players]
-  );
+  const seats = useMemo(() => players, [players]);
 
   return (
     <section className="card" aria-labelledby="seated-players-heading">
@@ -105,9 +91,14 @@ export default function SeatAvatars() {
                     : 'rgba(148,163,184,0.2)',
                 }}
               >
-                <span style={{ fontSize: '2rem' }} aria-hidden="true">
-                  {player.emoji}
-                </span>
+                <CharacterPortrait
+                  character={player.character}
+                  expression={player.isWinner ? 'gloating' : isBotActive ? 'confident' : 'neutral'}
+                  size={48}
+                  mode="2d"
+                  speaking={isBotActive}
+                  alt={player.name}
+                />
                 <div style={{ flex: 1 }}>
                   <strong style={{ display: 'block' }}>
                     {player.name}{isOwnCard ? ' (You)' : ''}
