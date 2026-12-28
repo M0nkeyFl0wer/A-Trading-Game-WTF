@@ -68,3 +68,5 @@ packages/shared/src/*.d.ts.map
 
 # Character asset pipeline raw intermediates (live on seshat or local scratch)
 assets/raw/
+*.blend1
+__pycache__/

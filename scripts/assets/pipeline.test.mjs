@@ -12,6 +12,7 @@ import {
   validateGlbFile,
   verifyPackedAssets,
 } from './pack-assets.mjs';
+import { resolveWorkflowTemplate } from './run-comfy-batch.mjs';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -171,6 +172,58 @@ test('packAssets + verifyPackedAssets packs cleanly and detects missing or tampe
       () => verifyPackedAssets({ outDir, id: 'sample' }),
       /missing file/
     );
+  } finally {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
+});
+
+test('ComfyUI workflow templates resolve cleanly with zero leftover placeholders', () => {
+  for (const wf of ['concept', 'loop', 'stinger']) {
+    const graph = resolveWorkflowTemplate(wf, {
+      prompt: 'test dealer bust',
+      negativePrompt: 'blurry',
+      inputImage: 'dealer_confident.png',
+      outputPrefix: `tg_test_${wf}`,
+      seed: 12345,
+    });
+    const serialized = JSON.stringify(graph);
+    assert.ok(!serialized.includes('{{'), `Unresolved placeholder in ${wf} workflow`);
+    assert.ok(Object.keys(graph).length >= 8);
+  }
+});
+
+test('packAssets + verifyPackedAssets supports optional Track 2 video loops within budget', () => {
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'bust-loop-test-'));
+  const rawDir = path.join(tmpDir, 'raw');
+  const outDir = path.join(tmpDir, 'out');
+  const rawChar = path.join(rawDir, 'loopchar');
+  fs.mkdirSync(rawChar, { recursive: true });
+
+  try {
+    fs.copyFileSync(SAMPLE_GLB, path.join(rawChar, 'bust.glb'));
+    for (const expr of EXPRESSIONS) {
+      execFileSync(
+        'ffmpeg',
+        ['-y', '-v', 'error', '-f', 'lavfi', '-i', 'color=c=#1e293b:s=512x512', '-frames:v', '1', path.join(rawChar, `${expr}.png`)],
+        { stdio: 'pipe' }
+      );
+    }
+    // Synthesize a 2-second 24fps mp4 raw loop for `confident`
+    execFileSync(
+      'ffmpeg',
+      ['-y', '-v', 'error', '-f', 'lavfi', '-i', 'color=c=#0f172a:s=512x512:r=24:d=2', '-c:v', 'libx264', '-pix_fmt', 'yuv420p', path.join(rawChar, 'confident.mp4')],
+      { stdio: 'pipe' }
+    );
+
+    const packed = packAssets({ rawDir, outDir, id: 'loopchar' });
+    const conf = packed.manifest.characters.loopchar.expressions.confident;
+    assert.ok(conf.loopWebm?.file.endsWith('confident.webm'));
+    assert.ok(conf.loopMp4?.file.endsWith('confident.mp4'));
+    assert.ok(fs.existsSync(path.join(outDir, conf.loopWebm.file)));
+    assert.ok(fs.existsSync(path.join(outDir, conf.loopMp4.file)));
+
+    const verified = verifyPackedAssets({ outDir, id: 'loopchar' });
+    assert.deepEqual(verified.verifiedCharacters, ['loopchar']);
   } finally {
     fs.rmSync(tmpDir, { recursive: true, force: true });
   }
