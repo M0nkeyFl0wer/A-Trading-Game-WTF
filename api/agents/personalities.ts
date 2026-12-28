@@ -1,55 +1,30 @@
 import type { TradingAgent, AgentContext, AgentResponse, AgentConfig, AgentActionType } from './types';
-// Fair value now lives in @trading-game/shared so the server and the web client
-// price against ONE function (issue #24). Re-exported below to keep this
-// module's existing import site (botService) working unchanged.
-import { estimateFairValue } from '@trading-game/shared';
+// Fair value and Character = data registry live in @trading-game/shared
+// (issues #24, #34) so server, bots, and web read from ONE source of truth.
+import {
+  BUILT_IN_CHARACTERS,
+  estimateFairValue,
+  getCharacter,
+  hasCharacter,
+} from '@trading-game/shared';
 
 // ---------------------------------------------------------------------------
-// Default configs per personality
+// Default configs per personality (derived from BUILT_IN_CHARACTERS, #34)
 // ---------------------------------------------------------------------------
 
-export const PERSONALITY_CONFIGS: Record<string, AgentConfig> = {
-  BULL: {
-    aggressiveness: 0.75,
-    riskTolerance: 0.8,
-    spreadWidth: 4,
-    maxPosition: 5,
-    maxOrdersPerTick: 2,
-    commentFrequency: 0.4,
-  },
-  BEAR: {
-    aggressiveness: 0.6,
-    riskTolerance: 0.3,
-    spreadWidth: 5,
-    maxPosition: 3,
-    maxOrdersPerTick: 1,
-    commentFrequency: 0.3,
-  },
-  WHALE: {
-    aggressiveness: 0.5,
-    riskTolerance: 0.9,
-    spreadWidth: 2,
-    maxPosition: 8,
-    maxOrdersPerTick: 2,
-    commentFrequency: 0.2,
-  },
-  ROOKIE: {
-    aggressiveness: 0.4,
-    riskTolerance: 0.5,
-    spreadWidth: 8,
-    maxPosition: 2,
-    maxOrdersPerTick: 1,
-    commentFrequency: 0.6,
-  },
-  DEALER: {
-    aggressiveness: 0.45,
-    riskTolerance: 0.4,
-    spreadWidth: 3,
-    maxPosition: 4,
-    maxOrdersPerTick: 2,
-    commentFrequency: 0.15,
-  },
-};
+export const PERSONALITY_CONFIGS: Record<string, AgentConfig> = Object.fromEntries(
+  Object.entries(BUILT_IN_CHARACTERS).map(([id, rec]) => [
+    id,
+    {
+      aggressiveness: rec.strategy.aggressiveness,
+      riskTolerance: rec.strategy.riskTolerance,
+      spreadWidth: rec.strategy.spreadWidth,
+      maxPosition: rec.strategy.maxPosition,
+      maxOrdersPerTick: rec.strategy.maxOrdersPerTick,
+      commentFrequency: rec.strategy.commentFrequency,
+    },
+  ]),
+);
 
 // ---------------------------------------------------------------------------
 // Commentary templates per personality
@@ -132,13 +107,9 @@ export interface BluffProfile {
   movesTheCrowd?: boolean;
 }
 
-export const BLUFF_PROFILES: Record<string, BluffProfile> = {
-  BULL:   { deception:  6, consensusPush: 0.3, noise: 3 },
-  BEAR:   { deception: -6, consensusPush: 0.3, noise: 3 },
-  WHALE:  { deception:  0, consensusPush: 0,   noise: 3, movesTheCrowd: true },
-  ROOKIE: { deception:  0, consensusPush: 0,   noise: 8 },
-  DEALER: { deception:  0, consensusPush: 0,   noise: 2 },
-};
+export const BLUFF_PROFILES: Record<string, BluffProfile> = Object.fromEntries(
+  Object.entries(BUILT_IN_CHARACTERS).map(([id, rec]) => [id, { ...rec.bluff }]),
+);
 
 // A whale's "loud" quote sits this many points beyond consensus, in whichever
 // direction the crowd is already leaning -- enough to visibly drag the EWMA.
@@ -160,7 +131,9 @@ export function bluffedQuoteMid(
   consensus: number | undefined,
   rng: () => number = Math.random,
 ): number {
-  const p = BLUFF_PROFILES[character] ?? BLUFF_PROFILES.ROOKIE;
+  const p = hasCharacter(character)
+    ? getCharacter(character).bluff
+    : BLUFF_PROFILES.ROOKIE;
   const noise = (rng() - 0.5) * p.noise;
 
   if (p.movesTheCrowd) {
@@ -190,7 +163,15 @@ export function createPersonalityAgent(
   character: string,
   configOverrides?: Partial<AgentConfig>,
 ): TradingAgent {
-  const baseConfig = PERSONALITY_CONFIGS[character] || PERSONALITY_CONFIGS.ROOKIE;
+  const rec = hasCharacter(character) ? getCharacter(character) : getCharacter('ROOKIE');
+  const baseConfig: AgentConfig = {
+    aggressiveness: rec.strategy.aggressiveness,
+    riskTolerance: rec.strategy.riskTolerance,
+    spreadWidth: rec.strategy.spreadWidth,
+    maxPosition: rec.strategy.maxPosition,
+    maxOrdersPerTick: rec.strategy.maxOrdersPerTick,
+    commentFrequency: rec.strategy.commentFrequency,
+  };
   const config: AgentConfig = { ...baseConfig, ...configOverrides };
 
   return {
@@ -250,10 +231,10 @@ export function createPersonalityAgent(
         commentary = pool[Math.floor(Math.random() * pool.length)];
       }
 
-      // 7. Yield logic: ROOKIE yields to WHALE in busy markets
+      // 7. Yield logic: driven by character data (`strategy.yieldsTo`)
       let yieldTo: string | null = null;
-      if (character === 'ROOKIE' && context.socialState.recentVolume > 3) {
-        yieldTo = 'WHALE';
+      if (rec.strategy.yieldsTo && context.socialState.recentVolume > 3) {
+        yieldTo = rec.strategy.yieldsTo;
       }
 
       return {
@@ -376,12 +357,7 @@ function buildOrders(
   return actions.slice(0, config.maxOrdersPerTick);
 }
 
-function getCommentPool(character: string): string[] {
-  switch (character) {
-    case 'BULL': return BULL_COMMENTS;
-    case 'BEAR': return BEAR_COMMENTS;
-    case 'WHALE': return WHALE_COMMENTS;
-    case 'ROOKIE': return ROOKIE_COMMENTS;
-    default: return DEALER_COMMENTS;
-  }
+function getCommentPool(character: string): readonly string[] {
+  const pool = getCharacter(character).voice.commentary;
+  return pool.length > 0 ? pool : DEALER_COMMENTS;
 }

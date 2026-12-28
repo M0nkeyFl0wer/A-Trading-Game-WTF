@@ -91,37 +91,8 @@ export function computeEV(cardDelta: number): number {
 
 export * from './security';
 export * from './voice';
-
-// ============================================================================
-// Character Types (moved from web app for cross-package use)
-// ============================================================================
-
-export type CharacterType = 'DEALER' | 'BULL' | 'BEAR' | 'WHALE' | 'ROOKIE';
-
-// Canonical facial-expression tells (issues #29, #35, #36, #49-#51).
-export type TellExpression = 'neutral' | 'confident' | 'nervous' | 'gloating' | 'tilted';
-
-export const TELL_EXPRESSIONS: readonly TellExpression[] = [
-  'neutral',
-  'confident',
-  'nervous',
-  'gloating',
-  'tilted',
-] as const;
-
-/**
- * Per-character tell reliability in [0, 1] (issues #29, #36):
- *   - High (ROOKIE 0.90): face leaks real internal composure under pressure.
- *   - Low  (WHALE 0.20):  heavy poker face — fakes 'confident'/'neutral' when
- *                         bluffing or over-exposed.
- */
-export const TELL_RELIABILITY: Record<CharacterType, number> = {
-  DEALER: 0.35,
-  BULL: 0.65,
-  BEAR: 0.55,
-  WHALE: 0.20,
-  ROOKIE: 0.90,
-};
+export * from './characters';
+import type { CharacterType } from './characters';
 
 export type CharacterExpression =
   | 'neutral' | 'happy' | 'sad' | 'excited'

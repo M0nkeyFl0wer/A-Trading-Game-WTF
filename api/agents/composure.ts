@@ -13,14 +13,14 @@
  */
 
 import {
-  TELL_RELIABILITY,
   estimateFairValue,
+  getCharacter,
+  hasCharacter,
   type CharacterType,
   type MatchedTrade,
   type QuoteRequest,
   type TellExpression,
 } from '@trading-game/shared';
-import { PERSONALITY_CONFIGS } from './personalities';
 import type { RoomRecord } from '../services/roomService';
 import type { RoomGameState } from '../services/gameEngine';
 
@@ -48,8 +48,8 @@ export interface TellContext {
 const clamp = (v: number, lo: number, hi: number): number => Math.min(hi, Math.max(lo, v));
 
 export function getTellReliability(character: string): number {
-  const key = character.trim().toUpperCase() as CharacterType;
-  return TELL_RELIABILITY[key] ?? 0.5;
+  if (!hasCharacter(character)) return 0.5;
+  return getCharacter(character).tells.reliability;
 }
 
 /**
@@ -219,7 +219,7 @@ export function evaluateRoomExpressions(
       fairValue,
     );
     const bluffDeviation = recentBluffDeviation(player.id, gs.quotes, fairValue);
-    const maxPosition = PERSONALITY_CONFIGS[player.character]?.maxPosition ?? 4;
+    const maxPosition = getCharacter(player.character).strategy.maxPosition;
 
     const composure = computeComposure({
       unrealizedPnl,

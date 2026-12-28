@@ -1,6 +1,8 @@
 import {
+  BUILT_IN_CHARACTERS,
   CHARACTER_VOICES,
   VOICE_SETTINGS,
+  type CharacterType,
   type VoiceStyle,
   DEFAULT_VOICE_STYLE,
 } from '@trading-game/shared';
@@ -12,72 +14,57 @@ const API_BASE_URL = (import.meta.env.VITE_API_URL || '').replace(/\/$/, '');
 const VOICE_PROXY_ENDPOINT = '/api/voice/speak';
 const VOICE_PROXY_URL = API_BASE_URL ? `${API_BASE_URL}${VOICE_PROXY_ENDPOINT}` : VOICE_PROXY_ENDPOINT;
 
-// Character personalities and dialogue styles
-export const CHARACTER_PERSONALITIES = {
+// Character personalities derived from @trading-game/shared Character = data (#34)
+export const CHARACTER_PERSONALITIES: Record<
+  CharacterType,
+  {
+    name: string;
+    voice: string;
+    style: string;
+    voiceStyle: VoiceStyle;
+    traits: readonly string[];
+    catchphrases: readonly string[];
+  }
+> = {
   DEALER: {
-    name: 'The Dealer',
-    voice: CHARACTER_VOICES.DEALER,
-    style: 'professional',
-    voiceStyle: 'default' as VoiceStyle,
-    traits: ['calm', 'authoritative', 'neutral'],
-    catchphrases: [
-      "Place your bets, traders",
-      "The market waits for no one",
-      "Time to reveal the cards",
-      "Trading floor is now open",
-    ],
+    name: BUILT_IN_CHARACTERS.DEALER.name,
+    voice: BUILT_IN_CHARACTERS.DEALER.voice.voiceId,
+    style: BUILT_IN_CHARACTERS.DEALER.voice.personaStyle,
+    voiceStyle: BUILT_IN_CHARACTERS.DEALER.voice.style,
+    traits: BUILT_IN_CHARACTERS.DEALER.traits,
+    catchphrases: BUILT_IN_CHARACTERS.DEALER.voice.catchphrases,
   },
   BULL: {
-    name: 'Bull Runner',
-    voice: CHARACTER_VOICES.BULL,
-    style: 'aggressive',
-    voiceStyle: 'excited' as VoiceStyle,
-    traits: ['optimistic', 'confident', 'risk-taker'],
-    catchphrases: [
-      "To the moon!",
-      "Buy the dip!",
-      "Diamond hands, baby!",
-      "This is just the beginning!",
-    ],
+    name: BUILT_IN_CHARACTERS.BULL.name,
+    voice: BUILT_IN_CHARACTERS.BULL.voice.voiceId,
+    style: BUILT_IN_CHARACTERS.BULL.voice.personaStyle,
+    voiceStyle: BUILT_IN_CHARACTERS.BULL.voice.style,
+    traits: BUILT_IN_CHARACTERS.BULL.traits,
+    catchphrases: BUILT_IN_CHARACTERS.BULL.voice.catchphrases,
   },
   BEAR: {
-    name: 'Bear Necessities',
-    voice: CHARACTER_VOICES.BEAR,
-    style: 'cautious',
-    voiceStyle: 'calm' as VoiceStyle,
-    traits: ['pessimistic', 'analytical', 'conservative'],
-    catchphrases: [
-      "The crash is coming",
-      "Time to short this",
-      "I warned you all",
-      "Markets always correct",
-    ],
+    name: BUILT_IN_CHARACTERS.BEAR.name,
+    voice: BUILT_IN_CHARACTERS.BEAR.voice.voiceId,
+    style: BUILT_IN_CHARACTERS.BEAR.voice.personaStyle,
+    voiceStyle: BUILT_IN_CHARACTERS.BEAR.voice.style,
+    traits: BUILT_IN_CHARACTERS.BEAR.traits,
+    catchphrases: BUILT_IN_CHARACTERS.BEAR.voice.catchphrases,
   },
   WHALE: {
-    name: 'The Whale',
-    voice: CHARACTER_VOICES.WHALE,
-    style: 'mysterious',
-    voiceStyle: 'dramatic' as VoiceStyle,
-    traits: ['wealthy', 'strategic', 'influential'],
-    catchphrases: [
-      "Small fish swim in my wake",
-      "I move markets",
-      "Patience brings profits",
-      "Follow the smart money",
-    ],
+    name: BUILT_IN_CHARACTERS.WHALE.name,
+    voice: BUILT_IN_CHARACTERS.WHALE.voice.voiceId,
+    style: BUILT_IN_CHARACTERS.WHALE.voice.personaStyle,
+    voiceStyle: BUILT_IN_CHARACTERS.WHALE.voice.style,
+    traits: BUILT_IN_CHARACTERS.WHALE.traits,
+    catchphrases: BUILT_IN_CHARACTERS.WHALE.voice.catchphrases,
   },
   ROOKIE: {
-    name: 'Fresh Trader',
-    voice: CHARACTER_VOICES.ROOKIE,
-    style: 'excited',
-    voiceStyle: 'excited' as VoiceStyle,
-    traits: ['naive', 'enthusiastic', 'learning'],
-    catchphrases: [
-      "Is this good? Is this bad?",
-      "My first big trade!",
-      "I read about this online!",
-      "YOLO!",
-    ],
+    name: BUILT_IN_CHARACTERS.ROOKIE.name,
+    voice: BUILT_IN_CHARACTERS.ROOKIE.voice.voiceId,
+    style: BUILT_IN_CHARACTERS.ROOKIE.voice.personaStyle,
+    voiceStyle: BUILT_IN_CHARACTERS.ROOKIE.voice.style,
+    traits: BUILT_IN_CHARACTERS.ROOKIE.traits,
+    catchphrases: BUILT_IN_CHARACTERS.ROOKIE.voice.catchphrases,
   },
 };
 

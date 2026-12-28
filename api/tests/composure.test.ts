@@ -1,11 +1,18 @@
 import { describe, expect, it } from 'vitest';
 import {
+  buildCharacterMedia,
+  registerCharacter,
+  unregisterCharacter,
+} from '@trading-game/shared';
+import {
   computeComposure,
   computePositionSnapshot,
   deriveTellExpression,
   evaluateRoomExpressions,
+  getTellReliability,
   selectTellBanter,
 } from '../agents/composure';
+import { bluffedQuoteMid, createPersonalityAgent } from '../agents/personalities';
 import { gameEngine } from '../services/gameEngine';
 import { sanitizeRoomForPlayer } from '../lib/sanitize';
 import type { RoomRecord } from '../services/roomService';
@@ -162,5 +169,43 @@ describe('composure & tells model (issues #29, #36)', () => {
     expect(selectTellBanter('ROOKIE', 'nervous', () => 0)).toBeTruthy();
     expect(selectTellBanter('WHALE', 'confident', () => 0)).toBeTruthy();
     expect(selectTellBanter('DEALER', 'neutral', () => 0)).toBeNull();
+  });
+
+  it('resolves a 6th custom-registered character across bluff, strategy, and tells with zero logic changes (#34)', () => {
+    registerCharacter({
+      id: 'SHARK',
+      slug: 'shark',
+      name: 'Loan Shark',
+      role: 'Predatory Arb',
+      traits: ['sharp'],
+      voice: {
+        voiceId: 'SHARK_VOICE',
+        style: 'dramatic',
+        personaStyle: 'sharp',
+        catchphrases: ['Blood in the water.'],
+        commentary: ['Fading the tape.'],
+      },
+      strategy: {
+        aggressiveness: 0.9,
+        riskTolerance: 0.8,
+        spreadWidth: 2,
+        maxPosition: 7,
+        maxOrdersPerTick: 2,
+        commentFrequency: 0.5,
+      },
+      bluff: { deception: -8, consensusPush: 0, noise: 0 },
+      tells: { reliability: 0.12 },
+      media: buildCharacterMedia('shark', '#ec4899', '\u{1F988}'),
+    });
+
+    try {
+      expect(getTellReliability('SHARK')).toBe(0.12);
+      expect(bluffedQuoteMid('SHARK', 50, 50, () => 0.5)).toBe(42);
+      const agent = createPersonalityAgent('bot-shark', 'Shark', 'SHARK');
+      expect(agent.config.maxPosition).toBe(7);
+      expect(agent.config.aggressiveness).toBe(0.9);
+    } finally {
+      unregisterCharacter('SHARK');
+    }
   });
 });

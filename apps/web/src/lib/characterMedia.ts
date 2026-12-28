@@ -1,35 +1,29 @@
 /**
- * Declarative character visual media registry (Track 1: Blender .glb + .webp stills,
- * extensible to Track 2 ComfyUI .webm/.mp4 loops without changing UI call sites).
- *
- * Aligns with #34 (Character = data), #35 (Avatar art), #49/#50/#51.
+ * Character visual media adapter backed by @trading-game/shared's single
+ * Character = data registry (#34, #35, #49-#51).
  */
 
 import {
-  CHARACTER_VOICES,
+  BUILT_IN_CHARACTERS,
   TELL_EXPRESSIONS,
+  getCharacter,
+  type CharacterExpressionMedia,
+  type CharacterModel3D,
+  type CharacterRecord,
+  type CharacterType,
   type TellExpression,
 } from '@trading-game/shared';
 
-export { TELL_EXPRESSIONS, type TellExpression };
-
-export interface CharacterExpressionMedia {
-  still64: string;
-  still256: string;
-  still512: string;
-  /** Optional Track 2 ComfyUI Wan 2.2 animated loops */
-  loopWebm?: string;
-  loopMp4?: string;
-}
-
-export interface CharacterModel3D {
-  glb: string;
-  morphTargets: Record<Exclude<TellExpression, 'neutral'> | 'mouthOpen', string>;
-}
+export {
+  TELL_EXPRESSIONS,
+  type CharacterExpressionMedia,
+  type CharacterModel3D,
+  type TellExpression,
+};
 
 export interface CharacterMedia {
-  id: 'DEALER' | 'BULL' | 'BEAR' | 'WHALE' | 'ROOKIE';
-  slug: 'dealer' | 'bull' | 'bear' | 'whale' | 'rookie';
+  id: string;
+  slug: string;
   name: string;
   voiceId: string;
   accentColor: string;
@@ -38,57 +32,25 @@ export interface CharacterMedia {
   model3d: CharacterModel3D;
 }
 
-const ASSET_BASE = '/assets/characters';
-
-const STANDARD_MORPH_TARGETS: CharacterModel3D['morphTargets'] = {
-  confident: 'confident',
-  nervous: 'nervous',
-  gloating: 'gloating',
-  tilted: 'tilted',
-  mouthOpen: 'mouthOpen',
-};
-
-function buildExpressions(slug: string): Record<TellExpression, CharacterExpressionMedia> {
-  const map = {} as Record<TellExpression, CharacterExpressionMedia>;
-  for (const expr of TELL_EXPRESSIONS) {
-    map[expr] = {
-      still64: `${ASSET_BASE}/${slug}/${expr}-64.webp`,
-      still256: `${ASSET_BASE}/${slug}/${expr}-256.webp`,
-      still512: `${ASSET_BASE}/${slug}/${expr}-512.webp`,
-    };
-  }
-  return map;
-}
-
-function makeMedia(
-  id: CharacterMedia['id'],
-  slug: CharacterMedia['slug'],
-  name: string,
-  voiceId: string,
-  accentColor: string,
-  fallbackEmoji: string,
-): CharacterMedia {
+function toCharacterMedia(rec: CharacterRecord): CharacterMedia {
   return {
-    id,
-    slug,
-    name,
-    voiceId,
-    accentColor,
-    fallbackEmoji,
-    expressions: buildExpressions(slug),
-    model3d: {
-      glb: `${ASSET_BASE}/${slug}/bust.glb`,
-      morphTargets: STANDARD_MORPH_TARGETS,
-    },
+    id: rec.id,
+    slug: rec.slug,
+    name: rec.name,
+    voiceId: rec.voice.voiceId,
+    accentColor: rec.media.accentColor,
+    fallbackEmoji: rec.media.fallbackEmoji,
+    expressions: rec.media.expressions,
+    model3d: rec.media.model3d,
   };
 }
 
-export const CHARACTER_MEDIA: Record<CharacterMedia['id'], CharacterMedia> = {
-  DEALER: makeMedia('DEALER', 'dealer', 'The Dealer', CHARACTER_VOICES.DEALER, '#6366f1', '\u{1F3B0}'),
-  BULL: makeMedia('BULL', 'bull', 'Bull Runner', CHARACTER_VOICES.BULL, '#22c55e', '\u{1F402}'),
-  BEAR: makeMedia('BEAR', 'bear', 'Bear Necessities', CHARACTER_VOICES.BEAR, '#ef4444', '\u{1F43B}'),
-  WHALE: makeMedia('WHALE', 'whale', 'The Whale', CHARACTER_VOICES.WHALE, '#06b6d4', '\u{1F40B}'),
-  ROOKIE: makeMedia('ROOKIE', 'rookie', 'Fresh Trader', CHARACTER_VOICES.ROOKIE, '#f59e0b', '\u{1F476}'),
+export const CHARACTER_MEDIA: Record<CharacterType, CharacterMedia> = {
+  DEALER: toCharacterMedia(BUILT_IN_CHARACTERS.DEALER),
+  BULL: toCharacterMedia(BUILT_IN_CHARACTERS.BULL),
+  BEAR: toCharacterMedia(BUILT_IN_CHARACTERS.BEAR),
+  WHALE: toCharacterMedia(BUILT_IN_CHARACTERS.WHALE),
+  ROOKIE: toCharacterMedia(BUILT_IN_CHARACTERS.ROOKIE),
 };
 
 const LEGACY_EXPRESSION_MAP: Record<string, TellExpression> = {
@@ -117,12 +79,11 @@ export function normalizeTellExpression(expression?: string | null): TellExpress
 }
 
 /**
- * Resolve a character's media record safely; unknown IDs fall back to DEALER.
+ * Resolve any built-in or custom-registered character's media record safely;
+ * unknown IDs fall back to DEALER without throwing.
  */
 export function getCharacterMedia(character?: string | null): CharacterMedia {
-  if (!character) return CHARACTER_MEDIA.DEALER;
-  const upper = character.trim().toUpperCase() as CharacterMedia['id'];
-  return CHARACTER_MEDIA[upper] ?? CHARACTER_MEDIA.DEALER;
+  return toCharacterMedia(getCharacter(character));
 }
 
 /**
