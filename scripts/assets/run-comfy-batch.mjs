@@ -108,6 +108,7 @@ async function waitForComfyReady(baseUrl, timeoutMs = 45000) {
 
 function ensureRemoteComfyLocalhost(host) {
   // Starts ComfyUI strictly bound to 127.0.0.1:8188 (never 0.0.0.0) if not already listening.
+  // Prefers the existing user systemd unit (`comfyui.service`) when present on seshat.
   execFileSync(
     'ssh',
     [
@@ -116,9 +117,13 @@ function ensureRemoteComfyLocalhost(host) {
       host,
       [
         'if ss -tln 2>/dev/null | grep -q "127.0.0.1:8188 "; then exit 0; fi;',
-        'mkdir -p "$HOME/tools/ComfyUI/logs";',
-        'nohup "$HOME/tools/ComfyUI/venv/bin/python" "$HOME/tools/ComfyUI/main.py" --listen 127.0.0.1 --port 8188',
-        '> "$HOME/tools/ComfyUI/logs/trading-game-batch.log" 2>&1 < /dev/null &',
+        'if systemctl --user list-unit-files comfyui.service 2>/dev/null | grep -q comfyui.service; then',
+        '  systemctl --user start comfyui.service && exit 0;',
+        'fi;',
+        'cd "$HOME/tools/ComfyUI" && mkdir -p logs;',
+        'VIRTUAL_ENV="$HOME/tools/ComfyUI/venv" PATH="$HOME/tools/ComfyUI/venv/bin:$PATH"',
+        'nohup "$HOME/tools/ComfyUI/venv/bin/python" main.py --listen 127.0.0.1 --port 8188',
+        '> logs/trading-game-batch.log 2>&1 < /dev/null &',
       ].join(' '),
     ],
     { stdio: 'inherit' },
